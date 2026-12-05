@@ -46,3 +46,29 @@ it('rejects unknown level strings at construction', () => {
 		}),
 	)
 })
+
+it('attaches child bindings to child records without leaking them onto parent records', () => {
+	const write = vi.spyOn(process.stdout, 'write').mockReturnValue(true)
+	try {
+		fc.assert(
+			fc.property(level, text, text, (threshold, name, requestId) => {
+				write.mockClear()
+				const parent = createLogger({ name, level: threshold })
+				const child = parent.child({ requestId })
+
+				child[threshold]('from-child')
+				parent[threshold]('from-parent')
+
+				expect(write).toHaveBeenCalledTimes(2)
+				const childRecord = JSON.parse(String(write.mock.calls[0]?.[0]))
+				const parentRecord = JSON.parse(String(write.mock.calls[1]?.[0]))
+				expect(childRecord).toMatchObject({ name, requestId, msg: 'from-child' })
+				expect(parentRecord).toMatchObject({ name, msg: 'from-parent' })
+				expect(parentRecord).not.toHaveProperty('requestId')
+			}),
+			{ numRuns: 200 },
+		)
+	} finally {
+		write.mockRestore()
+	}
+})

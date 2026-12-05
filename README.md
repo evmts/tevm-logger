@@ -60,9 +60,8 @@ pnpm docs:dev     # local dev server
 pnpm docs:build   # production build (also checks for dead links)
 ```
 
-The Docs workflow always validates matching changes. To enable production deployment, set the repository
-variable `DOCS_DEPLOY_ENABLED` to `true` and configure `VERCEL_TOKEN`, `VERCEL_ORG_ID`, and
-`VERCEL_PROJECT_ID` in the GitHub `docs` environment.
+The Docs workflow validates matching changes and uploads the built site artifact. Vercel's Git integration deploys
+`main` to [logger.tevm.sh](https://logger.tevm.sh) and posts preview deployments on pull requests.
 
 ## Releases
 
@@ -73,7 +72,7 @@ pnpm changeset
 ```
 
 Merges to `main` update a release pull request. Merging that release pull request publishes the package to npm through
-GitHub Actions with npm provenance. The publish workflow requires an authorized `NPM_TOKEN` secret.
+GitHub Actions with provenance once npm trusted publishing is configured for `evmts/tevm-logger` and `release.yml`.
 
 ## License
 

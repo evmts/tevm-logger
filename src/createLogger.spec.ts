@@ -37,4 +37,32 @@ describe(createLogger.name, () => {
 	it('rejects an invalid runtime level', () => {
 		expect(() => createLogger({ name: 'invalid-level', level: 'verbose' as never })).toThrow(Error)
 	})
+
+	it('updates threshold dynamically when level is changed at runtime without affecting sibling loggers', () => {
+		const logger = createLogger({ name: 'dynamic', level: 'warn' })
+		const sibling = createLogger({ name: 'sibling', level: 'warn' })
+
+		expect(logger.isLevelEnabled('debug')).toBe(false)
+		logger.level = 'debug'
+
+		expect(logger.isLevelEnabled('debug')).toBe(true)
+		expect(logger.isLevelEnabled('trace')).toBe(false)
+		expect(sibling.level).toBe('warn')
+		expect(sibling.isLevelEnabled('debug')).toBe(false)
+	})
+
+	it('isolates grandchild binding overrides from parent loggers', () => {
+		const root = createLogger({ name: 'tevm-node', level: 'info' })
+		const request = root.child({ requestId: 'req-1', component: 'rpc' })
+		const nested = request.child({ component: 'evm', callIndex: 2 })
+
+		expect(root.bindings()).toEqual({ name: 'tevm-node' })
+		expect(request.bindings()).toMatchObject({ name: 'tevm-node', requestId: 'req-1', component: 'rpc' })
+		expect(nested.bindings()).toMatchObject({
+			name: 'tevm-node',
+			requestId: 'req-1',
+			component: 'evm',
+			callIndex: 2,
+		})
+	})
 })

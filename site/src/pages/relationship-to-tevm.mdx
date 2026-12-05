@@ -84,10 +84,8 @@ pnpm build       # tsup
 For the docs site:
 
 ```bash
-cd site
-pnpm install
-pnpm dev         # http://localhost:5173
-pnpm build
+pnpm docs:dev    # local dev server
+pnpm docs:build  # production build
 ```
 
 Changes to the public API need a changeset (`pnpm changeset`). Missing or wrong JSDoc in `src/` is treated as a
