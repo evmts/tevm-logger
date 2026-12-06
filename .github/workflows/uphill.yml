@@ -1,0 +1,19 @@
+name: Uphill
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  metrics:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: wevm/uphill@86db4167606025a07deff65b3059a3f284b2fc7b
+        with:
+          version: v0.0.14
+          comment: false
+          args: --require-targets
+      - uses: actions/upload-artifact@v7
+        with:
+          name: logger-quality
+          path: .uphill/
+          include-hidden-files: true

@@ -1,0 +1,8 @@
+(set-logic QF_LIA)
+(declare-const low Int)
+(declare-const high Int)
+(declare-const event Int)
+(assert (and (<= 0 low high event 5)))
+(check-sat)
+(assert (< (* 10 (+ event 1)) (* 10 (+ low 1))))
+(check-sat)

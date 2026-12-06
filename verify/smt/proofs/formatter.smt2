@@ -1,0 +1,7 @@
+(set-logic QF_SLIA)
+(declare-const x String)
+(declare-const y String)
+(assert (distinct x y))
+(check-sat)
+(assert (= (str.++ "rpc " x) (str.++ "rpc " y)))
+(check-sat)

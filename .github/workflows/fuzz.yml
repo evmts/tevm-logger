@@ -1,0 +1,25 @@
+name: Logger differential fuzz
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: '23 3 * * *'
+permissions:
+  contents: read
+jobs:
+  fuzz:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: sudo apt-get update && sudo apt-get install -y elan
+      - run: pnpm install --frozen-lockfile --filter @tevm/logger
+      - run: pnpm build && pnpm test:fuzz
+      - run: cd verify/lean && lake build
+      - run: verify/lean/.lake/build/bin/oracle | node verify/differential.mjs
+        shell: bash
+      - run: node bench/parity.mjs

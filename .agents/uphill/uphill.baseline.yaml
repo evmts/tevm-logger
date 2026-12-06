@@ -1,0 +1,5 @@
+logger:
+  audit-current:
+    "*": { baseline: pass }
+  model-current:
+    "*": { baseline: pass }

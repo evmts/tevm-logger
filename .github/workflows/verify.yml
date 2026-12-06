@@ -1,0 +1,13 @@
+name: Verify logger contract
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: sudo apt-get update && sudo apt-get install -y elan z3
+      - run: cd verify/lean && lake build
+      - run: python3 verify/smt/run_smt_suite.py && bash scripts/check-pins.sh
+      - run: python3 scripts/check-safety-audit.py

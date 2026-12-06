@@ -63,6 +63,21 @@ pnpm docs:build   # production build (also checks for dead links)
 The Docs workflow validates matching changes and uploads the built site artifact. Vercel's Git integration deploys
 `main` to [logger.tevm.sh](https://logger.tevm.sh) and posts preview deployments on pull requests.
 
+## Verification and safety
+
+Cloudflare runs the checks below against the built Node package. The formal models cover the six standard thresholds, a child logger censoring one nested token field, and string substitution in `rpc %s`. The differential runner checks these contracts against the resolved Pino implementation.
+
+| Gate | Observed result |
+| --- | --- |
+| Unit and package tests | 11 unit tests passed with 100% line coverage of `createLogger.js`. Both ESM and CommonJS stdout tests passed. |
+| Property tests | 4 properties passed, including nested redaction with independently changing child and parent thresholds. |
+| Lean and differential oracle | Lean 4.35.0 built the oracle. All 8,192 generated records or suppression decisions matched. |
+| SMT and drift | Z3 found a witness and excluded a counterexample for each of 3 models. All 3 source pins matched and a mutation was rejected. |
+| Safety audit | All 4 shipped source files matched the reviewed inventory in [SAFETY.md](./SAFETY.md). |
+| Benchmarks | All 3 Vitest workloads ran. The 2 interleaved workloads passed record parity against direct Pino, comparing timestamp types and all other field values. |
+
+In Cloudflare run `287b47ea9ed825ea73823689` on Node 24.23.0, median time per operation including JSON capture was 22,811.32 ns with a fresh logger and 1,027.60 ns with a reused logger. Each operation issues a suppressed debug call and an emitted info call. Run `node bench/parity.mjs` after building for median, p95, p99 and IQR across batches.
+
 ## Releases
 
 User-facing changes should include a Changeset:

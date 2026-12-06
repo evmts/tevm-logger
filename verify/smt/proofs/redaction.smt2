@@ -1,0 +1,13 @@
+(set-logic QF_AUFLIA)
+; Interned field and value IDs; token=0, censor=1.
+(declare-const left (Array Int Int))
+(declare-const right (Array Int Int))
+(declare-const sibling Int)
+(assert (distinct sibling 0))
+(assert (= (select left sibling) (select right sibling)))
+(assert (distinct (select left 0) (select right 0)))
+(define-fun mask ((p (Array Int Int))) (Array Int Int) (store p 0 1))
+(check-sat)
+(assert (or (distinct (select (mask left) 0) (select (mask right) 0))
+            (distinct (select (mask left) sibling) (select left sibling))))
+(check-sat)

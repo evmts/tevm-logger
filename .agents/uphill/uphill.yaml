@@ -1,0 +1,8 @@
+logger:
+  title: Logger contract
+  description: Reviewed production source and model inputs.
+  run: sh .agents/uphill/metrics.sh
+  audit-current:
+    description: Keep every shipped source file reviewed in SAFETY.md.
+  model-current:
+    description: Review the models whenever wrapper or serializer dependencies change.

@@ -72,3 +72,38 @@ it('attaches child bindings to child records without leaking them onto parent re
 		write.mockRestore()
 	}
 })
+
+it('keeps nested redaction local to the child across runtime threshold changes', () => {
+	const write = vi.spyOn(process.stdout, 'write').mockReturnValue(true)
+	try {
+		fc.assert(
+			fc.property(level, level, level, text, fc.jsonValue(), (initial, changed, severity, secret, context) => {
+				write.mockClear()
+				const parent = createLogger({ name: 'rpc', level: initial })
+				const child = parent.child({ transport: 'http' }, { redact: ['auth.token'] })
+				child.level = changed
+				const auth = { token: secret, context }
+				child[severity]({ auth })
+				parent[severity]({ auth })
+				const records = write.mock.calls.map(([line]) => JSON.parse(String(line)))
+				const visibleContext = JSON.parse(JSON.stringify(context))
+				if (levels.indexOf(severity) >= levels.indexOf(changed)) {
+					expect(records.shift()).toMatchObject({
+						transport: 'http',
+						auth: { token: '[Redacted]', context: visibleContext },
+					})
+				}
+				if (levels.indexOf(severity) >= levels.indexOf(initial)) {
+					const record = records.shift()
+					expect(record.auth).toEqual({ token: secret, context: visibleContext })
+					expect(record).not.toHaveProperty('transport')
+				}
+				expect(records).toHaveLength(0)
+				expect(auth.token).toBe(secret)
+			}),
+			{ numRuns: 2000 },
+		)
+	} finally {
+		write.mockRestore()
+	}
+})
