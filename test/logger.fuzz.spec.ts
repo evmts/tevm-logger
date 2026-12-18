@@ -6,11 +6,11 @@ const levels = ['trace', 'debug', 'info', 'warn', 'error', 'fatal'] as const sat
 const level = fc.constantFrom(...levels)
 const text = fc.string({ unit: 'binary', maxLength: 64 })
 
-it('emits one parseable record per enabled level and preserves structured data', () => {
+it('emits one parseable record per enabled level and preserves structured data', async () => {
 	// Pino uses the stdout stream directly when its write method is overridden.
 	const write = vi.spyOn(process.stdout, 'write').mockReturnValue(true)
 	try {
-		fc.assert(
+		await fc.assert(
 			fc.property(level, text, text, fc.jsonValue(), (threshold, name, message, payload) => {
 				write.mockClear()
 				const logger = createLogger({ name, level: threshold })
@@ -39,18 +39,18 @@ it('emits one parseable record per enabled level and preserves structured data',
 	}
 })
 
-it('rejects unknown level strings at construction', () => {
-	fc.assert(
+it('rejects unknown level strings at construction', async () => {
+	await fc.assert(
 		fc.property(text, (suffix) => {
 			expect(() => createLogger({ name: 'invalid', level: `unknown-${suffix}` as Level })).toThrow()
 		}),
 	)
 })
 
-it('attaches child bindings to child records without leaking them onto parent records', () => {
+it('attaches child bindings to child records without leaking them onto parent records', async () => {
 	const write = vi.spyOn(process.stdout, 'write').mockReturnValue(true)
 	try {
-		fc.assert(
+		await fc.assert(
 			fc.property(level, text, text, (threshold, name, requestId) => {
 				write.mockClear()
 				const parent = createLogger({ name, level: threshold })
@@ -73,10 +73,10 @@ it('attaches child bindings to child records without leaking them onto parent re
 	}
 })
 
-it('keeps nested redaction local to the child across runtime threshold changes', () => {
+it('keeps nested redaction local to the child across runtime threshold changes', async () => {
 	const write = vi.spyOn(process.stdout, 'write').mockReturnValue(true)
 	try {
-		fc.assert(
+		await fc.assert(
 			fc.property(level, level, level, text, fc.jsonValue(), (initial, changed, severity, secret, context) => {
 				write.mockClear()
 				const parent = createLogger({ name: 'rpc', level: initial })
