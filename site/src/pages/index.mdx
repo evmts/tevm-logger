@@ -10,19 +10,11 @@ import { TevmSites } from '../components/TevmSites'
 
 <div className="tevm-hero">
 	<span className="tevm-hero-eyebrow">@tevm/logger</span>
-	<h1>
-		One logger for <span className="tevm-hero-accent">every Tevm package</span>
-	</h1>
-	<p className="tevm-hero-sub">
-		`@tevm/logger` is the shared structured-logging layer for Tevm core and the Tevm bundler. A
-		thin, typed wrapper over pino — one log format, one level vocabulary, zero config drift
-		between packages.
-	</p>
+	<h1>One logger for <span className="tevm-hero-accent">every Tevm package</span></h1>
+	<p className="tevm-hero-sub">`@tevm/logger` is the shared structured-logging layer for Tevm core and the Tevm bundler. A thin, typed wrapper over pino — one log format, one level vocabulary, zero config drift between packages.</p>
 	<div className="tevm-hero-actions">
 		<InstallCommand />
-		<a className="tevm-button" href="/playground">
-			Try the playground →
-		</a>
+		<a className="tevm-button" href="/playground">Try the playground →</a>
 	</div>
 </div>
 
@@ -50,30 +42,19 @@ logger.error({ err: new Error('fork transport timeout') }, 'fork failed')
 <div className="tevm-features">
 	<div className="tevm-feature">
 		<h3>One log shape</h3>
-		<p>
-			Every Tevm package logs the same pino JSON lines, so a single `pino-pretty` or log drain
-			formats all of them.
-		</p>
+		<p>Every Tevm package logs the same pino JSON lines, so a single `pino-pretty` or log drain formats all of them.</p>
 	</div>
 	<div className="tevm-feature">
 		<h3>Typed levels</h3>
-		<p>
-			`fatal | error | warn | info | debug | trace` as a first-class union type — no stringly
-			typed verbosity flags.
-		</p>
+		<p>`fatal | error | warn | info | debug | trace` as a first-class union type — no stringly typed verbosity flags.</p>
 	</div>
 	<div className="tevm-feature">
 		<h3>Named loggers</h3>
-		<p>
-			Every line carries a `name` field (`tevm:vm`, `tevm:bundler`, …) so you can filter a noisy
-			trace down to one module.
-		</p>
+		<p>Every line carries a `name` field (`tevm:vm`, `tevm:bundler`, …) so you can filter a noisy trace down to one module.</p>
 	</div>
 	<div className="tevm-feature">
 		<h3>Fast by default</h3>
-		<p>
-			Built on pino — the fastest Node.js logger — so tracing the EVM doesn't slow the EVM down.
-		</p>
+		<p>Built on pino — the fastest Node.js logger — so tracing the EVM doesn't slow the EVM down.</p>
 	</div>
 </div>
 

@@ -33,10 +33,15 @@ export function LogPlayground() {
 	const [msg, setMsg] = useState('hello from @tevm/logger')
 	const [level, setLevel] = useState<LogLevel>('info')
 	const [minLevel, setMinLevel] = useState<LogLevel>('trace')
+	const [feedback, setFeedback] = useState('')
 	const [lines, setLines] = useState<LogLine[]>([])
 
 	const emit = (l: LogLevel = level, m: string = msg) => {
-		if (LEVEL_RANK[l] < LEVEL_RANK[minLevel]) return
+		if (LEVEL_RANK[l] < LEVEL_RANK[minLevel]) {
+			setFeedback(`Filtered out ${l}. The logger accepts ${minLevel} and above.`)
+			return
+		}
+		setFeedback(`Logged at ${l} level.`)
 		setLines((prev) => [...prev.slice(-14), { level: l, name, msg: m, time: Date.now(), pid: 4242 }])
 	}
 
@@ -67,7 +72,7 @@ export function LogPlayground() {
 						))}
 					</select>
 				</div>
-				<div className="tevm-field" style={{ flex: 1, minWidth: '14rem' }}>
+				<div className="tevm-field" style={{ flex: '1 1 14rem' }}>
 					<label htmlFor="tevm-pg-msg">message</label>
 					<input
 						id="tevm-pg-msg"
@@ -80,7 +85,14 @@ export function LogPlayground() {
 				<button type="button" className="tevm-button tevm-button--primary" onClick={() => emit()}>
 					Emit log
 				</button>
-				<button type="button" className="tevm-button" onClick={() => setLines([])}>
+				<button
+					type="button"
+					className="tevm-button"
+					onClick={() => {
+						setLines([])
+						setFeedback('')
+					}}
+				>
 					Clear
 				</button>
 			</div>
@@ -99,6 +111,9 @@ export function LogPlayground() {
 				))}
 			</div>
 
+			<div className="tevm-log-feedback" aria-live="polite">
+				{feedback}
+			</div>
 			<div className="tevm-terminal">
 				<div className="tevm-terminal-titlebar">
 					<span className="tevm-terminal-dot" />
@@ -110,7 +125,7 @@ export function LogPlayground() {
 				</div>
 				<div className="tevm-terminal-body">
 					{lines.length === 0 ? (
-						<span style={{ color: '#667085' }}>
+						<span style={{ color: '#98a2b3' }}>
 							{'// Nothing logged yet — emit a log above. Logs below the logger level are silently dropped.'}
 						</span>
 					) : (

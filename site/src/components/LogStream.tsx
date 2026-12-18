@@ -28,29 +28,40 @@ const SAMPLES: Array<Pick<LogLine, 'level' | 'name' | 'msg'>> = [
 export function LogStream({ intervalMs = 1400, maxLines = 9 }: { intervalMs?: number; maxLines?: number }) {
 	const [lines, setLines] = useState<LogLine[]>(() => [makeLine(SAMPLES[0], 0)])
 	const tick = useRef(1)
+	const [paused, setPaused] = useState(true)
 
 	useEffect(() => {
+		const motion = window.matchMedia('(prefers-reduced-motion: reduce)')
+		const update = () => setPaused(motion.matches)
+		update()
+		motion.addEventListener('change', update)
+		return () => motion.removeEventListener('change', update)
+	}, [])
+
+	useEffect(() => {
+		if (paused) return
 		const id = setInterval(() => {
-			setLines((prev) => {
-				const next = [...prev, makeLine(SAMPLES[tick.current % SAMPLES.length], tick.current)]
-				tick.current += 1
-				return next.slice(-maxLines)
-			})
+			const index = tick.current++
+			const line = makeLine(SAMPLES[index % SAMPLES.length], index)
+			setLines((prev) => [...prev, line].slice(-maxLines))
 		}, intervalMs)
 		return () => clearInterval(id)
-	}, [intervalMs, maxLines])
+	}, [intervalMs, maxLines, paused])
 
 	return (
-		<div className="tevm-terminal">
+		<div className="tevm-terminal tevm-stream">
 			<div className="tevm-terminal-titlebar">
 				<span className="tevm-terminal-dot" />
 				<span className="tevm-terminal-dot" />
 				<span className="tevm-terminal-dot" />
 				<span className="tevm-terminal-title">@tevm/logger — live output</span>
+				<button type="button" className="tevm-stream-toggle" onClick={() => setPaused(!paused)}>
+					{paused ? 'Play' : 'Pause'}
+				</button>
 			</div>
 			<div className="tevm-terminal-body">
-				{lines.map((line, i) => (
-					<LogLineRow key={`${line.time}-${i}`} line={line} />
+				{lines.map((line) => (
+					<LogLineRow key={line.time} line={line} />
 				))}
 			</div>
 		</div>
