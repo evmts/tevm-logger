@@ -80,14 +80,14 @@
 		"@tevm/tsconfig": "^1.0.0-next.142",
 		"@tevm/tsupconfig": "^1.0.0-next.148",
 		"@types/node": "^26.6.12",
-		"@vitest/coverage-v8": "^5.1.2",
+		"@vitest/coverage-v8": "^4.1.12",
 		"fast-check": "^5.0.1",
 		"publint": "^0.3.25",
 		"tsup": "^9.0.0",
 		"typedoc": "^0.28.20",
 		"typedoc-plugin-markdown": "^4.14.1",
 		"typescript": "^6.0.3",
-		"vitest": "^5.1.2"
+		"vitest": "^4.1.12"
 	},
 	"publishConfig": {
 		"access": "public",
