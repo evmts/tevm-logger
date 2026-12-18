@@ -40,7 +40,7 @@ The available levels are `fatal`, `error`, `warn`, `info`, `debug`, and `trace`.
 
 ## Development
 
-Use Node 24 and pnpm 9:
+Use Node 26.15.1 and pnpm 12.30.1:
 
 ```sh
 pnpm install
