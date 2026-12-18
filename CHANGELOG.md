@@ -1,5 +1,13 @@
 # @tevm/logger
 
+## 1.0.0
+
+### Patch Changes
+
+- 7dd2d2d: Support Node.js 26.15.1 and patched Node.js 24 releases from 24.24.0. Update Pino to 10.4.0.
+- 49af4bb: Publish `@tevm/logger` from its standalone repository with verified package exports, expanded behavior tests,
+  corrected API documentation, and independent provenance-enabled release automation.
+
 ## 1.0.0-rc.151
 
 ### Patch Changes
