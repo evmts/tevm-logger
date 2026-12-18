@@ -1,3 +1,9 @@
 packages:
   - "."
   - "site"
+
+allowBuilds:
+  "@biomejs/biome": true
+  es5-ext: false
+  esbuild: true
+  vue-demi: false
