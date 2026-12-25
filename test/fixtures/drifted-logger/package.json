@@ -1,0 +1,7 @@
+{
+	"name": "@tevm/logger",
+	"version": "999.0.0",
+	"private": true,
+	"type": "module",
+	"exports": { ".": { "import": { "default": "./index.js" }, "require": { "default": "./index.js" } } }
+}
