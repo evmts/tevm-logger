@@ -16,7 +16,8 @@ repository it is built from moved.
 
 ## Who depends on it
 
-Inside the monorepo, `@tevm/logger` is a dependency of:
+In the Tevm 1.0 prereleases, `@tevm/logger` is a dependency of the packages below. The Tevm 2.0 source no longer
+depends on it directly.
 
 | Package             | What it logs                                          |
 | ------------------- | ----------------------------------------------------- |
@@ -26,7 +27,6 @@ Inside the monorepo, `@tevm/logger` is a dependency of:
 | `@tevm/evm`         | Execution internals                                   |
 | `@tevm/state`       | State cache and fork state fetching                   |
 | `@tevm/compiler`    | Solidity compilation (bundler)                        |
-| `@tevm/mud`         | MUD integration (bundler)                             |
 
 It sits at the bottom of the dependency graph on purpose: it depends only on `pino`, and on nothing else in
 Tevm. That is what lets `@tevm/state` log without depending on the EVM, and lets the bundler log without
@@ -48,8 +48,8 @@ depending on the node.
 **This repo owns** the `createLogger` factory, the `Logger` and `LogOptions`/`Level` types, this documentation
 site, and the release of `@tevm/logger` to npm.
 
-**This repo does not own** how Tevm components choose their levels or what they log. `createTevmNode`'s
-`loggingLevel` default of `warn`, and the specific records `@tevm/node` emits, live in the Tevm repository. File issues
+**This repo does not own** how Tevm components choose their levels or what they log. The `warn` default
+of `loggingLevel` in Tevm 1.0, and the specific records `@tevm/node` emits, belong to the Tevm repository. File issues
 about *what Tevm logs* against [`evmts/tevm`](https://github.com/evmts/tevm); file issues about *the logger itself* here.
 
 ## Documentation map
