@@ -1,0 +1,32 @@
+{
+	"node": "v26.15.1",
+	"callsPerBatch": 2000,
+	"batches": 100,
+	"unit": "ns/op",
+	"ops": {
+		"suppressed debug": {
+			"median": 3.4,
+			"p25": 3.4,
+			"p75": 3.5,
+			"p95": 11
+		},
+		"emitted info": {
+			"median": 487.7,
+			"p25": 474.7,
+			"p75": 502.8,
+			"p95": 637.1
+		},
+		"create child": {
+			"median": 152.7,
+			"p25": 141.7,
+			"p75": 163.6,
+			"p95": 291.5
+		},
+		"create logger": {
+			"median": 17539.1,
+			"p25": 17211.6,
+			"p75": 18448.7,
+			"p95": 21521.2
+		}
+	}
+}

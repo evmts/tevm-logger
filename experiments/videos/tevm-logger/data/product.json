@@ -1,0 +1,68 @@
+{
+	"node": "v26.15.1",
+	"package": "@tevm/logger 1.0.0-next.148",
+	"pino": "9.14.0",
+	"app": [
+		{
+			"level": 30,
+			"time": 1798177982287,
+			"pid": 11312,
+			"hostname": "vm",
+			"name": "rpc",
+			"requestId": "abc",
+			"method": "eth_call",
+			"msg": "handling request"
+		},
+		{
+			"level": 50,
+			"time": 1798177982289,
+			"pid": 11312,
+			"hostname": "vm",
+			"name": "rpc",
+			"requestId": "abc",
+			"err": {
+				"type": "TypeError",
+				"message": "invalid request",
+				"stack": "TypeError: invalid request"
+			},
+			"msg": "request failed"
+		},
+		{
+			"level": 30,
+			"time": 1798177982289,
+			"pid": 11312,
+			"hostname": "vm",
+			"name": "rpc",
+			"msg": "ready"
+		}
+	],
+	"check": "OK: 3 records, requestId on child records only",
+	"variants": [
+		{
+			"level": 30,
+			"time": 1798177982370,
+			"pid": 11333,
+			"hostname": "vm",
+			"name": "rpc",
+			"port": 8545,
+			"msg": "listening"
+		},
+		{
+			"level": 30,
+			"time": 1798177982373,
+			"pid": 11333,
+			"hostname": "vm",
+			"name": "rpc",
+			"msg": "listening"
+		},
+		{
+			"level": 20,
+			"time": 1798177982373,
+			"pid": 11333,
+			"hostname": "vm",
+			"name": "rpc",
+			"requestId": "abc",
+			"msg": "now visible"
+		}
+	]
+}

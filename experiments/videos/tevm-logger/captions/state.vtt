@@ -1,0 +1,85 @@
+WEBVTT
+
+1
+00:00:00.000 --> 00:00:05.833
+@tevm/logger is the logging package shared across Tevm, an Ethereum node in JavaScript.
+
+2
+00:00:05.833 --> 00:00:09.083
+This is where it stood on 25 December 2026.
+
+3
+00:00:09.083 --> 00:00:13.708
+It began inside the Tevm monorepo, beside the packages that use it.
+
+4
+00:00:13.708 --> 00:00:17.875
+It now has its own repository, under the same package name.
+
+5
+00:00:17.875 --> 00:00:22.458
+npm lists 25 versions since May 2024, following Pino from 8 to 10.
+
+6
+00:00:22.458 --> 00:00:26.083
+Releases slowed: 18 in 2024, 6 in 2025, 1 in 2026.
+
+7
+00:00:26.083 --> 00:00:29.333
+The newest is a release candidate from May.
+
+8
+00:00:29.333 --> 00:00:33.333
+Five published Tevm packages declare it as a dependency.
+
+9
+00:00:33.333 --> 00:00:37.667
+npm reports six dependents, so direct outside use looks small.
+
+10
+00:00:37.667 --> 00:00:43.250
+Tevm Node creates the logger for you, from its loggingLevel option (default: warn).
+
+11
+00:00:43.250 --> 00:00:46.708
+npm counted 16,891 downloads in the last month.
+
+12
+00:00:46.708 --> 00:00:51.333
+Siblings have similar totals, which suggests they install together.
+
+13
+00:00:51.333 --> 00:00:55.667
+The latest week was slower, at 1,119. Downloads are not users.
+
+14
+00:00:55.667 --> 00:01:00.292
+Four popular loggers each see tens of millions of downloads a week.
+
+15
+00:01:00.292 --> 00:01:03.292
+@tevm/logger sees about a thousand.
+
+16
+00:01:03.292 --> 00:01:06.542
+It does not compete with Pino. It wraps it.
+
+17
+00:01:06.542 --> 00:01:10.875
+A plain npm install still gives you a build from October 2025.
+
+18
+00:01:10.875 --> 00:01:15.167
+Version 1.0.0 is on main, but was not on npm when we checked.
+
+19
+00:01:15.167 --> 00:01:20.458
+Maintenance notes hold the release until npm trusted publishing is configured.
+
+20
+00:01:20.458 --> 00:01:24.292
+Some figures were out of reach, so they are left out.
+
+21
+00:01:24.292 --> 00:01:29.042
+The next milestone is easy to check: npm's latest tag reaching 1.0.0.
