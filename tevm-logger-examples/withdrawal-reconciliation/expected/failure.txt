@@ -1,0 +1,17 @@
+INEXACT INTEGERS in out/raw.ndjson: 4
+  line 2  wd-7002  amount
+    in the log        3187204419902217731
+    after JSON.parse  3187204419902217728  (-3)
+  line 4  wd-7004  amount
+    in the log        1042377918264400915329
+    after JSON.parse  1042377918264400936960  (+21631)
+  line 5  wd-7005  amount
+    in the log        48211937460285113
+    after JSON.parse  48211937460285112  (-1)
+  line 7  wd-7007  amount
+    in the log        640318277501946203
+    after JSON.parse  640318277501946240  (+37)
+
+The digits in the file are still correct unless another program has rewritten it.
+  1. Recover this log:  node reconcile.ts --recover out/raw.ndjson
+  2. Fix the writer:    log through createExactLogger() and list these fields in integerFields (logger.ts): amount

@@ -1,0 +1,8 @@
+{"level":30,"name":"withdrawal-worker","withdrawalId":"wd-7001","asset":"ETH","amount":"2000000000000000000","status":"settled","blockNumber":"21400118","gasUsed":"21000","msg":"withdrawal settled"}
+{"level":30,"name":"withdrawal-worker","withdrawalId":"wd-7002","asset":"ETH","amount":"3187204419902217731","status":"settled","blockNumber":"21400118","gasUsed":"21000","msg":"withdrawal settled"}
+{"level":30,"name":"withdrawal-worker","withdrawalId":"wd-7003","asset":"USDC","amount":"250000000","status":"settled","blockNumber":"21400119","gasUsed":"48537","msg":"withdrawal settled"}
+{"level":30,"name":"withdrawal-worker","withdrawalId":"wd-7004","asset":"DAI","amount":"1042377918264400915329","status":"settled","blockNumber":"21400121","gasUsed":"51742","msg":"withdrawal settled"}
+{"level":30,"name":"withdrawal-worker","withdrawalId":"wd-7005","asset":"ETH","amount":"48211937460285113","status":"settled","blockNumber":"21400121","gasUsed":"21000","msg":"withdrawal settled"}
+{"level":40,"name":"withdrawal-worker","withdrawalId":"wd-7006","asset":"DAI","amount":"905000000000000000000","status":"reverted","blockNumber":"21400122","gasUsed":"31906","reason":"InsufficientLiquidity()","msg":"withdrawal reverted"}
+{"level":50,"name":"withdrawal-worker","withdrawalId":"wd-7007","asset":"ETH","amount":"640318277501946203","status":"failed","err":{"type":"ReceiptTimeoutError","message":"no receipt after 30000 ms","name":"ReceiptTimeoutError"},"msg":"withdrawal failed"}
+{"level":30,"name":"withdrawal-worker","withdrawals":7,"msg":"settlement run finished"}

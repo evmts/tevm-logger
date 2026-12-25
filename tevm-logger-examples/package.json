@@ -1,0 +1,23 @@
+{
+	"name": "tevm-logger-examples",
+	"version": "0.0.0",
+	"private": true,
+	"description": "Runnable examples for @tevm/logger",
+	"license": "MIT",
+	"type": "module",
+	"scripts": {
+		"smoke": "node --test withdrawal-reconciliation/smoke.test.ts",
+		"typecheck": "tsc --noEmit",
+		"test": "npm run typecheck && npm run smoke"
+	},
+	"dependencies": {
+		"@tevm/logger": "1.0.0-rc.151"
+	},
+	"devDependencies": {
+		"@types/node": "26.6.12",
+		"typescript": "6.0.3"
+	},
+	"engines": {
+		"node": "^22.24.0 || ^24.24.0 || ^26.15.1"
+	}
+}
