@@ -52,6 +52,15 @@ pnpm bench
 The end-to-end suite uses the built ESM and CommonJS entry points. Benchmarks report throughput for
 construction, filtering, and child bindings without enforcing machine-dependent thresholds.
 
+`pnpm test:tevm-cli` runs the real `tevm serve` binary against both its locked logger and this checkout, offline. It
+needs both packages built and a [tevm-cli](https://github.com/evmts/tevm-cli) checkout. Without `TEVM_CLI_DIR` the CLI
+cases are reported as skipped:
+
+```sh
+pnpm build
+TEVM_CLI_DIR=../tevm-cli/packages/tevm-cli pnpm test:tevm-cli
+```
+
 Package API documentation lives at [logger.tevm.sh](https://logger.tevm.sh). The site source is in
 [`site/`](https://github.com/evmts/tevm-logger/tree/main/site) (built with [vocs](https://vocs.dev)):
 
