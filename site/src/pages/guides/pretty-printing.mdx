@@ -34,7 +34,7 @@ Output:
 ```
 
 :::warning
-When you pipe, your process's exit code is the *pipeline's* exit code. In CI, use `set -o pipefail` (bash/zsh)
+By default a pipeline returns the exit code of its *last* command, here `pino-pretty`. In CI, use `set -o pipefail` (bash/zsh)
 so a crash in your program is not masked by a healthy `pino-pretty`.
 :::
 
@@ -84,10 +84,10 @@ import { createLogger, type Logger } from '@tevm/logger'
 
 const isBrowser = typeof window !== 'undefined'
 
-export const logger: Logger = createLogger({
-	name: isBrowser ? 'tevm-web' : 'tevm-server',
-	level: isBrowser ? 'warn' : 'info',
-})
+// pino's browser build ignores the `name` option, so bind the name on a child there.
+export const logger: Logger = isBrowser
+	? createLogger({ name: 'tevm-web', level: 'warn' }).child({ name: 'tevm-web' })
+	: createLogger({ name: 'tevm-server', level: 'info' })
 ```
 
 In the browser, pino writes through `console.info`/`console.warn`/`console.error`, which DevTools already

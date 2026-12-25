@@ -1,10 +1,17 @@
+import { hostname } from 'node:os'
 import * as fc from 'fast-check'
 import { expect, it, vi } from 'vitest'
-import { createLogger, type Level } from '../src/index.js'
+import { createLogger, type Level, type Logger } from '../src/index.js'
 
 const levels = ['trace', 'debug', 'info', 'warn', 'error', 'fatal'] as const satisfies readonly Level[]
 const level = fc.constantFrom(...levels)
-const text = fc.string({ unit: 'binary', maxLength: 64 })
+// Uniform Unicode draws almost never contain JSON escapes or format specifiers, and default sizing keeps them short.
+const text = fc.oneof(
+	{ withCrossShrink: true },
+	fc.string({ unit: 'binary', maxLength: 64 }),
+	fc.string({ unit: fc.constantFrom('"', '\\', '%', 's', '\n', '\0', 'é'), maxLength: 16 }),
+	fc.string({ unit: 'binary', minLength: 95, maxLength: 300, size: 'max' }),
+)
 
 it('emits one parseable record per enabled level and preserves structured data', async () => {
 	// Pino uses the stdout stream directly when its write method is overridden.
@@ -102,6 +109,81 @@ it('keeps nested redaction local to the child across runtime threshold changes',
 				expect(auth.token).toBe(secret)
 			}),
 			{ numRuns: 2000 },
+		)
+	} finally {
+		write.mockRestore()
+	}
+})
+
+it('matches a model of logger trees across creation, child bindings, level changes and logging', async () => {
+	type Node = { logger: Logger; bindings: Record<string, unknown>; level?: Level; parent?: Node }
+	// Shared names and keys make instance reuse and binding overrides likely.
+	const name = fc.oneof(fc.constant('rpc'), text)
+	const fields = fc.dictionary(fc.constantFrom('requestId', 'component'), fc.oneof(text, fc.jsonValue()), {
+		noNullPrototype: true,
+	})
+	const target = fc.nat()
+	const operation = fc.oneof(
+		fc.record({ type: fc.constant('create' as const), name, level }),
+		fc.record({ type: fc.constant('child' as const), target, bindings: fields }),
+		fc.record({ type: fc.constant('setLevel' as const), target, level }),
+		fc.record({
+			type: fc.constant('log' as const),
+			target,
+			severity: level,
+			fields,
+			message: text,
+			format: fc.boolean(),
+		}),
+	)
+	// A child follows its parent's level until its own level is set.
+	const levelOf = (node: Node): Level => node.level ?? levelOf(node.parent as Node)
+	const create = (name: string, level: Level): Node => ({
+		logger: createLogger({ name, level }),
+		bindings: { name },
+		level,
+	})
+	const write = vi.spyOn(process.stdout, 'write').mockReturnValue(true)
+	try {
+		await fc.assert(
+			fc.property(name, level, fc.array(operation, { maxLength: 20 }), (rootName, rootLevel, operations) => {
+				const nodes = [create(rootName, rootLevel)]
+				for (const op of operations) {
+					write.mockClear()
+					const expected: unknown[] = []
+					if (op.type === 'create') {
+						nodes.push(create(op.name, op.level))
+					} else {
+						const node = nodes[op.target % nodes.length] as Node
+						if (op.type === 'child') {
+							nodes.push({
+								logger: node.logger.child(op.bindings),
+								bindings: { ...node.bindings, ...op.bindings },
+								parent: node,
+							})
+						} else if (op.type === 'setLevel') {
+							node.logger.level = op.level
+							node.level = op.level
+						} else {
+							if (op.format) node.logger[op.severity](op.fields, '%s', op.message)
+							else node.logger[op.severity](op.fields, op.message)
+							if (levels.indexOf(op.severity) >= levels.indexOf(levelOf(node))) {
+								expected.push({
+									level: (levels.indexOf(op.severity) + 1) * 10,
+									time: expect.any(Number),
+									pid: process.pid,
+									hostname: hostname(),
+									...JSON.parse(JSON.stringify({ ...node.bindings, ...op.fields })),
+									msg: op.message,
+								})
+							}
+						}
+					}
+					expect(write.mock.calls.map(([line]) => JSON.parse(String(line)))).toStrictEqual(expected)
+					expect(nodes.map(({ logger }) => logger.level)).toEqual(nodes.map(levelOf))
+				}
+			}),
+			{ numRuns: 500 },
 		)
 	} finally {
 		write.mockRestore()

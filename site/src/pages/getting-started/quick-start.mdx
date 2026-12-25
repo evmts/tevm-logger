@@ -59,7 +59,7 @@ Three things to notice:
 
 :::warning
 The argument order is `logger.info(object, message)`, not `logger.info(message, object)`. Passing the object
-second interpolates it into the message string instead of adding structured fields.
+second silently drops it unless the message contains a format placeholder such as `%o`.
 :::
 
 ## Making it readable while you develop

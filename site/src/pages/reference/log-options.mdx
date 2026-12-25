@@ -34,7 +34,8 @@ import type { Level, LogOptions } from '@tevm/logger'
 - **Type:** `string`
 - **Required**
 
-Added as a `name` field to every record. This is the field you filter on to isolate one component's logs. Tevm's
+Added as a `name` field to every record in Node; pino's browser build ignores it (see
+[Browser bundles](/guides/pretty-printing#browser-bundles)). This is the field you filter on to isolate one component's logs. Tevm's
 own components use `TevmClient` (the node) and `@tevm/common` (chain configuration); use something similarly
 specific for your own.
 
@@ -62,7 +63,7 @@ Standard logging levels from least to most verbose:
 | `debug` | 20      | Detailed information for debugging purposes.                    |
 | `trace` | 10      | Extremely detailed information, including function entry/exit.  |
 
-This is also the type of `createTevmNode`'s `loggingLevel` option — see
+In the Tevm 1.0 prereleases this is also the type of `createTevmNode`'s `loggingLevel` option — see
 [Using the logger with Tevm Node](/guides/tevm-node).
 
 ## Example
@@ -90,7 +91,7 @@ export const optionsFromEnv = (): LogOptions => {
 }
 
 const logger = createLogger(optionsFromEnv())
-logger.info({ level: logger.level }, 'logger configured')
+logger.info({ activeLevel: logger.level }, 'logger configured')
 ```
 
 ## Source

@@ -42,7 +42,7 @@ const levelFromEnv = (): Level => {
 
 const logger = createLogger({ name: 'tevm-app', level: levelFromEnv() })
 
-logger.info({ level: logger.level }, 'logger configured')
+logger.info({ activeLevel: logger.level }, 'logger configured')
 ```
 
 Run it:
@@ -85,10 +85,11 @@ const logger = createLogger({ name: 'tevm-node', level: 'info' })
 
 process.on('SIGUSR2', () => {
 	logger.level = logger.level === 'info' ? 'debug' : 'info'
-	logger.info({ level: logger.level }, 'log level toggled')
+	logger.info({ activeLevel: logger.level }, 'log level toggled')
 })
 
-logger.info({ pid: process.pid }, 'send SIGUSR2 to toggle debug logging')
+// Every record already carries `pid`, so read the process id from this one.
+logger.info('send SIGUSR2 to toggle debug logging')
 
 // Keep the process alive so you can actually send the signal.
 setInterval(() => logger.debug('tick'), 1000)

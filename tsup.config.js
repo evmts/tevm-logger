@@ -1,7 +1,6 @@
 import { createTsUpOptions } from '@tevm/tsupconfig'
 
-export default createTsUpOptions({
+export default {
+	...createTsUpOptions({ entry: ['./src/index.ts'] }),
 	clean: true,
-	dts: true,
-	entry: ['./src/index.ts'],
-})
+}

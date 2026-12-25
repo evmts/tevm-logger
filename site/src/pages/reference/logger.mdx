@@ -45,7 +45,7 @@ export const getBalance = async (address: string, { logger }: Deps): Promise<big
 	scoped.debug('fetching balance')
 
 	const balance = 10n ** 18n
-	scoped.info({ balance }, 'balance fetched')
+	scoped.info({ balance: String(balance) }, 'balance fetched')
 	return balance
 }
 
@@ -53,7 +53,7 @@ const logger = createLogger({ name: 'wallet', level: 'debug' })
 await getBalance('0x0000000000000000000000000000000000000001', { logger })
 ```
 
-`TevmNode.logger` is declared with this exact type, so a `Logger` you construct and one you take from a node are
+In the Tevm 1.0 prereleases, `TevmNode.logger` is declared with this exact type, so a `Logger` you construct and one you take from a node are
 interchangeable.
 
 ## Surface

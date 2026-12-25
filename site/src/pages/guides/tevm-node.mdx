@@ -5,6 +5,11 @@ description: How loggingLevel, node.logger, and @tevm/logger fit together.
 
 # Using the logger with Tevm Node
 
+:::warning
+This guide covers the Tevm **1.0 prereleases**, such as `1.0.0-rc.153`. In the Tevm 2.0 source, `createTevmNode`
+is an alias of `createZevmEngine`, which has no `loggingLevel` option or `logger` property.
+:::
+
 You rarely construct a logger for Tevm — Tevm constructs one for you. Understanding which knob controls it
 saves a lot of guessing.
 
@@ -14,7 +19,7 @@ saves a lot of guessing.
 package exports. It builds the node's logger with it:
 
 ```js
-// packages/node/src/createTevmNode.js, in the Tevm monorepo
+// @tevm/node@1.0.0-rc.153, src/createTevmNode.js (abridged)
 const loggingLevel = options.loggingLevel ?? 'warn'
 const logger = createLogger({ name: 'TevmClient', level: loggingLevel })
 ```
@@ -46,6 +51,7 @@ Tevm's internal records:
 
 ```ts [share-logger.ts]
 import { createTevmNode } from 'tevm'
+import { createAddress } from 'tevm/address'
 import { encodeFunctionData, parseAbi } from 'viem'
 
 const node = createTevmNode({ loggingLevel: 'info' })
@@ -65,11 +71,11 @@ appLogger.info({ data }, 'calling balanceOf')
 
 const vm = await node.getVm()
 const result = await vm.evm.runCall({
-	to: new Uint8Array(20),
+	to: createAddress('0x0000000000000000000000000000000000000001'),
 	data: Buffer.from(data.slice(2), 'hex'),
 })
 
-appLogger.info({ gasUsed: result.execResult.executionGasUsed }, 'call finished')
+appLogger.info({ gasUsed: String(result.execResult.executionGasUsed) }, 'call finished')
 ```
 
 ## Turning up Tevm's own verbosity
@@ -94,6 +100,7 @@ logging around a single suspicious call and turning it back off:
 
 ```ts [scoped-debug.ts]
 import { createTevmNode } from 'tevm'
+import { createAddress } from 'tevm/address'
 
 const node = createTevmNode({ loggingLevel: 'warn' })
 await node.ready()
@@ -102,7 +109,10 @@ const previousLevel = node.logger.level
 node.logger.level = 'trace'
 try {
 	const vm = await node.getVm()
-	await vm.evm.runCall({ to: new Uint8Array(20), data: new Uint8Array() })
+	await vm.evm.runCall({
+		to: createAddress('0x0000000000000000000000000000000000000001'),
+		data: new Uint8Array(),
+	})
 } finally {
 	node.logger.level = previousLevel
 }
@@ -110,6 +120,6 @@ try {
 
 ## Which packages use this logger
 
-Inside the Tevm monorepo, `@tevm/logger` is a dependency of `@tevm/common`, `@tevm/node`, `@tevm/blockchain`,
-`@tevm/evm`, `@tevm/state`, and the bundler packages `@tevm/compiler` and `@tevm/mud`. Filtering on the `name`
+In the Tevm 1.0 prereleases, `@tevm/logger` is a dependency of `@tevm/common`, `@tevm/node`, `@tevm/blockchain`,
+`@tevm/evm`, `@tevm/state`, and the bundler package `@tevm/compiler`. Filtering on the `name`
 field tells you which one produced a record.

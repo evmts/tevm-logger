@@ -21,7 +21,7 @@ const evmLogger: Logger = root.child({ component: 'evm' })
 const rpcLogger: Logger = root.child({ component: 'rpc' })
 const forkLogger: Logger = root.child({ component: 'fork' })
 
-evmLogger.debug({ gasUsed: 21_000n }, 'executed call')
+evmLogger.debug({ gasUsed: String(21_000n) }, 'executed call')
 rpcLogger.info({ method: 'eth_blockNumber' }, 'served request')
 forkLogger.warn({ url: 'https://mainnet.example' }, 'fork provider slow')
 ```
@@ -90,7 +90,7 @@ type SendTransactionParams = {
 const sendTransaction = async ({ to, value, logger }: SendTransactionParams): Promise<`0x${string}`> => {
 	if (value < 0n) throw new Error(`value must be non-negative, received ${value}`)
 
-	const txLogger = logger.child({ to, value })
+	const txLogger = logger.child({ to, value: String(value) })
 	txLogger.debug('submitting transaction')
 
 	const hash = `0x${'ab'.repeat(32)}` as const

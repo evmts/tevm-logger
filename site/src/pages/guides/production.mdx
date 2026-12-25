@@ -70,7 +70,7 @@ export const logger: Logger = pino({
 	level: 'info',
 	transport: {
 		targets: [
-			// Keep human-readable output on stdout…
+			// Keep JSON output on stdout…
 			{ target: 'pino/file', level: 'info', options: { destination: 1 } },
 			// …and a durable copy on disk.
 			{ target: 'pino/file', level: 'warn', options: { destination: './logs/tevm.log', mkdir: true } },
@@ -79,7 +79,7 @@ export const logger: Logger = pino({
 }) as Logger
 
 logger.info('this goes to stdout only')
-logger.warn({ blockNumber: 21_000_000n }, 'this goes to stdout and the file')
+logger.warn({ blockNumber: String(21_000_000n) }, 'this goes to stdout and the file')
 ```
 
 `pino/file` is built into pino, so this needs no extra dependency. Third-party targets
