@@ -1,4 +1,5 @@
 import { execFileSync } from 'node:child_process'
+import { readFileSync } from 'node:fs'
 import { expect, it } from 'vitest'
 
 it.each([
@@ -41,4 +42,20 @@ it.each([
 		{ level: 30, name: 'rpc', msg: 'ready' },
 	])
 	expect(records[2]).not.toHaveProperty('requestId')
+})
+
+it('redacts the credential in the README redaction example', () => {
+	const readme = readFileSync(new URL('../README.md', import.meta.url), 'utf8')
+	const example = /### Redacting fields\n[\s\S]*?```ts\n([\s\S]*?)```/.exec(readme)?.[1]
+	if (example === undefined) throw new Error('README.md has no "Redacting fields" example')
+
+	const stdout = execFileSync(process.execPath, ['--input-type=module', '--eval', example], { encoding: 'utf8' })
+	expect(stdout).not.toContain('example-token')
+	expect(JSON.parse(stdout)).toMatchObject({
+		level: 30,
+		name: 'rpc-proxy',
+		method: 'eth_call',
+		headers: { authorization: '[Redacted]' },
+		msg: 'request received',
+	})
 })
