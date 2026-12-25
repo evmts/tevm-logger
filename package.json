@@ -66,6 +66,7 @@
 		"test:coverage": "vitest run src --coverage",
 		"test:e2e": "vitest run test/logger.e2e.spec.ts",
 		"test:fuzz": "vitest run test/logger.fuzz.spec.ts",
+		"test:tevm-cli": "vitest run test/tevmCli.integration.spec.ts",
 		"bench": "vitest bench --run",
 		"typecheck": "tsc --noEmit",
 		"version-packages": "changeset version"

@@ -70,3 +70,15 @@ test('the README shows the output checked here', () => {
 		assert.ok(readme.includes(`\`\`\`text\n${read(path)}\`\`\``), `README.md does not contain ${path}`)
 	}
 })
+
+test('the report rejects incorrect assets and unknown outcomes even when the amounts match', () => {
+	for (const edit of [{ asset: 'DAI' }, { status: 'pending' }]) {
+		const lines = read('expected/settle.ndjson').trimEnd().split('\n')
+		lines[0] = JSON.stringify({ ...JSON.parse(lines[0]!), ...edit })
+		writeFileSync(`${cwd}/out/invalid.ndjson`, lines.join('\n'))
+		const { status, stdout, stderr } = run('reconcile.ts', 'out/invalid.ndjson')
+		assert.equal(status, 1)
+		assert.equal(stdout, '')
+		assert.match(stderr, /LEDGER MISMATCH\n {2}wd-7001/)
+	}
+})

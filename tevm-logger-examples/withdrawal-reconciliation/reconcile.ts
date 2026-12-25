@@ -81,10 +81,15 @@ const compareWithLedger = (outcomes: LogRecord[]) => {
 	const unknown = outcomes.filter(({ withdrawalId }) => !ledger.some(({ id }) => id === withdrawalId))
 	return [
 		...unknown.map(({ withdrawalId }) => `${withdrawalId}: not in the ledger`),
-		...ledger.flatMap(({ id, amount }) => {
-			const logged = outcomes.filter(({ withdrawalId }) => withdrawalId === id).map((outcome) => String(outcome.amount))
-			if (logged.length !== 1) return [`${id}: expected 1 outcome in the log, found ${logged.length}`]
-			return logged[0] === amount ? [] : [`${id}: log says ${logged[0]}, ledger says ${amount}`]
+		...ledger.flatMap(({ id, asset, amount }) => {
+			const logged = outcomes.filter(({ withdrawalId }) => withdrawalId === id)
+			const [record] = logged
+			if (!record || logged.length !== 1) return [`${id}: expected 1 outcome in the log, found ${logged.length}`]
+			if (record.asset !== asset) return [`${id}: log says ${record.asset}, ledger says ${asset}`]
+			if (!record.status || !['settled', 'reverted', 'failed'].includes(record.status)) {
+				return [`${id}: invalid status ${record.status}`]
+			}
+			return String(record.amount) === amount ? [] : [`${id}: log says ${record.amount}, ledger says ${amount}`]
 		}),
 	]
 }
