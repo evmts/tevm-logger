@@ -34,6 +34,23 @@ logger.info('TEVM is ready')
 
 The available levels are `fatal`, `error`, `warn`, `info`, `debug`, and `trace`.
 
+### Redacting fields
+
+`createLogger` reads only `name` and `level`. TypeScript rejects a `redact` option there, and plain JavaScript ignores
+it, so the field is logged in clear text. Configure redaction on a child logger instead:
+
+```ts
+import { createLogger } from '@tevm/logger'
+
+const logger = createLogger({ name: 'rpc-proxy', level: 'info' }).child({}, { redact: ['headers.authorization'] })
+
+logger.info({ method: 'eth_call', headers: { authorization: 'example-token' } }, 'request received')
+// {"level":30,...,"name":"rpc-proxy","method":"eth_call","headers":{"authorization":"[Redacted]"},"msg":"request received"}
+```
+
+Use the child everywhere: its own children inherit the redaction, but the logger returned by `createLogger` does not.
+Only the listed field paths are censored. Values interpolated into the message string are not.
+
 ## Development
 
 Use Node 26 and pnpm 12:
