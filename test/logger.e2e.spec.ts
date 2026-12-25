@@ -1,6 +1,11 @@
 import { execFileSync } from 'node:child_process'
-import { readFileSync } from 'node:fs'
-import { expect, it } from 'vitest'
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { runInNewContext } from 'node:vm'
+import { build } from 'tsup'
+import { describe, expect, it } from 'vitest'
+import type { createLogger as CreateLogger, Level } from '../src/index.js'
 
 it.each([
 	['module', "import { createLogger } from '@tevm/logger'"],
@@ -42,6 +47,91 @@ it.each([
 		{ level: 30, name: 'rpc', msg: 'ready' },
 	])
 	expect(records[2]).not.toHaveProperty('requestId')
+})
+
+describe.each(['dist/index.js', 'dist/index.cjs'])('browser bundle of %s', (entry) => {
+	/** Bundles the built entry the way a browser app would and evaluates it with `console` as the only host API. */
+	const loadInBrowser = async () => {
+		const outDir = mkdtempSync(join(tmpdir(), 'tevm-logger-browser-'))
+		let code: string
+		try {
+			await build({
+				config: false,
+				entry: { bundle: entry },
+				outDir,
+				format: 'iife',
+				globalName: 'bundle',
+				platform: 'browser',
+				noExternal: [/.*/],
+				outExtension: () => ({ js: '.js' }),
+				silent: true,
+			})
+			code = readFileSync(join(outDir, 'bundle.js'), 'utf8')
+		} finally {
+			rmSync(outDir, { recursive: true, force: true })
+		}
+
+		const calls: { method: string; fields: Record<string, unknown>; message: unknown }[] = []
+		const record =
+			(method: string) =>
+			(...args: unknown[]) => {
+				// Pino may pass bindings, call fields and the message separately or as one record, so accept either shape.
+				const { msg, ...fields } = Object.assign({}, ...args.filter((arg) => typeof arg === 'object'))
+				calls.push({ method, fields, message: msg ?? args.find((arg) => typeof arg === 'string') })
+			}
+		const methods = ['log', 'error', 'warn', 'info', 'debug', 'trace']
+		const console = Object.fromEntries(methods.map((method) => [method, record(method)]))
+		const createLogger = runInNewContext(`${code}\nbundle.createLogger`, { console }) as typeof CreateLogger
+		return { createLogger, calls }
+	}
+
+	it('routes enabled records to the matching console method and drops the rest', async () => {
+		const { createLogger, calls } = await loadInBrowser()
+		const emit = (level: Level) => {
+			calls.length = 0
+			const logger = createLogger({ name: 'tevm-web', level })
+			logger.trace('trace')
+			logger.debug('debug')
+			logger.info('info')
+			logger.warn('warn')
+			logger.error('error')
+			logger.fatal('fatal')
+			return calls.map(({ method, message }) => [method, message])
+		}
+
+		// The console has no `fatal` method, so fatal records must still surface as errors.
+		const severe = [
+			['warn', 'warn'],
+			['error', 'error'],
+			['error', 'fatal'],
+		]
+		expect(emit('trace')).toEqual([['trace', 'trace'], ['debug', 'debug'], ['info', 'info'], ...severe])
+		expect(emit('warn')).toEqual(severe)
+		expect(emit('fatal')).toEqual([['error', 'fatal']])
+		expect(() => createLogger({ name: 'tevm-web', level: 'verbose' as never })).toThrow('verbose')
+	})
+
+	it('keeps child context and runtime level changes local to the child', async () => {
+		const { createLogger, calls } = await loadInBrowser()
+		const root = createLogger({ name: 'tevm-web', level: 'info' })
+		const request = root.child({ requestId: 'abc' })
+		const call = request.child({ callDepth: 1 })
+		call.level = 'debug'
+
+		call.debug({ method: 'eth_call' }, 'executing')
+		request.debug('filtered')
+		root.debug('filtered')
+		request.info('served')
+		root.info('ready')
+
+		expect(calls).toMatchObject([
+			{ method: 'debug', fields: { requestId: 'abc', callDepth: 1, method: 'eth_call' }, message: 'executing' },
+			{ method: 'info', fields: { requestId: 'abc' }, message: 'served' },
+			{ method: 'info', message: 'ready' },
+		])
+		expect(calls[1]?.fields).not.toHaveProperty('callDepth')
+		expect(calls[2]?.fields).not.toHaveProperty('requestId')
+	})
 })
 
 it('redacts the credential in the README redaction example', () => {
