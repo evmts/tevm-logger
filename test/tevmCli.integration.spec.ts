@@ -6,12 +6,12 @@ import {
 	canonicalDigest,
 	findViolations,
 	type LogRecord,
+	parseOutput,
 	type RpcRequest,
 	type Run,
 	serve,
 	severities,
 	sha256,
-	splitStdout,
 } from './tevmCli.harness.js'
 
 // `@tevm/cli` never imports the logger itself. `tevm serve --logging-level` hands the level to a memory client, which
@@ -38,7 +38,6 @@ const expectedResponses = [
 ]
 
 const expectHealthy = (run: Run) => {
-	expect(run.stderr).toBe('')
 	expect(run.exitCode).toBe(0)
 	expect(run.blockedHosts).toEqual([])
 	expect(run.responses).toEqual(expectedResponses)
@@ -59,6 +58,7 @@ describe.skipIf(!cliDirectory)('@tevm/cli serve with @tevm/logger', { timeout: 1
 	it.each(loggers)('keeps stdout a single JSON envelope at info with $label', async ({ loggerDirectory }) => {
 		const run = await serve({ cliDirectory: cli, loggingLevel: 'info', loggerDirectory, requests })
 		expectHealthy(run)
+		expect(run.stderr).toBe('')
 		expect(JSON.parse(run.stdout)).toMatchObject({ ok: true, command: 'serve', result: { chainId: '900', fork: null } })
 	})
 
@@ -79,7 +79,7 @@ describe.skipIf(!cliDirectory)('@tevm/cli serve with @tevm/logger', { timeout: 1
 		}
 		const digests = runs.map((run) => {
 			expectHealthy(run)
-			const { records, envelope } = splitStdout(run.stdout)
+			const { records, envelope } = parseOutput(run.stdout, run.stderr)
 			expect(findViolations(records, { pid: run.pid, loggingLevel: 'debug' })).toEqual([])
 			expect(new Set(records.map((record) => (record as LogRecord).name))).toEqual(
 				new Set(['TevmClient', '@tevm/common', '@tevm/blockchain', '@tevm/evm', '@tevm/state-manager']),
@@ -95,19 +95,11 @@ describe.skipIf(!cliDirectory)('@tevm/cli serve with @tevm/logger', { timeout: 1
 		expect(new Set(digests.map(({ canonical }) => canonical)).size).toBe(1)
 	})
 
-	// Known breakage in the CLI: records and the envelope share stdout, so `tevm serve --json --logging-level debug | jq`
-	// style consumers cannot parse it. When the CLI separates them, this fails and should be inverted.
-	it('pins that debug records break the --json envelope', async () => {
-		const run = await serve({ cliDirectory: cli, loggingLevel: 'debug', loggerDirectory: thisPackage, requests })
-		expect(() => JSON.parse(run.stdout)).toThrow(SyntaxError)
-		expect(splitStdout(run.stdout).envelope).toMatchObject({ ok: true })
-	})
-
 	it('detects an incompatible logger that the CLI itself accepts', async () => {
 		const run = await serve({ cliDirectory: cli, loggingLevel: 'debug', loggerDirectory: driftedPackage, requests })
 		expectHealthy(run)
 		expect(run.logger).toEqual({ directory: driftedPackage, version: '999.0.0' })
-		const { records } = splitStdout(run.stdout)
+		const { records } = parseOutput(run.stdout, run.stderr)
 		expect(records.length).toBeGreaterThan(0)
 		const violations = findViolations(records, { pid: run.pid, loggingLevel: 'debug' })
 		expect(violations).toContain('record 0: level undefined is not a known severity')
@@ -139,10 +131,15 @@ describe('wrong data', () => {
 		expect(canonicalDigest([good, { ...other, msg: 'DONE' }])).not.toBe(canonicalDigest([good, other]))
 	})
 
+	it('accepts the JSON response on stdout with structured logs on stderr', () => {
+		const envelope = { ok: true, command: 'serve' }
+		expect(parseOutput(JSON.stringify(envelope), JSON.stringify(good))).toEqual({ records: [good], envelope })
+	})
+
 	it('rejects a truncated record and a truncated envelope', () => {
 		const line = JSON.stringify(good)
-		expect(splitStdout(`${line}\n{\n  "ok": true\n}\n`)).toEqual({ records: [good], envelope: { ok: true } })
-		expect(() => splitStdout(`${line.slice(0, -4)}\n{\n  "ok": true\n}\n`)).toThrow(SyntaxError)
-		expect(() => splitStdout(`${line}\n{\n  "ok": true\n`)).toThrow(SyntaxError)
+		expect(parseOutput(`${line}\n{\n  "ok": true\n}\n`)).toEqual({ records: [good], envelope: { ok: true } })
+		expect(() => parseOutput(`${line.slice(0, -4)}\n{\n  "ok": true\n}\n`)).toThrow(SyntaxError)
+		expect(() => parseOutput(`${line}\n{\n  "ok": true\n`)).toThrow(SyntaxError)
 	})
 })

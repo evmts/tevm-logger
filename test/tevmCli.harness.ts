@@ -1,6 +1,6 @@
 import { spawn } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { mkdtempSync, readFileSync } from 'node:fs'
+import { mkdtempDisposableSync, readFileSync } from 'node:fs'
 import { createServer } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -46,7 +46,8 @@ export const serve = async (options: {
 	requests?: readonly RpcRequest[]
 }): Promise<Run> => {
 	const port = await freePort()
-	const report = join(mkdtempSync(join(tmpdir(), 'tevm-logger-cli-')), 'report.jsonl')
+	using directory = mkdtempDisposableSync(join(tmpdir(), 'tevm-logger-cli-'))
+	const report = join(directory.path, 'report.jsonl')
 	const child = spawn(
 		process.execPath,
 		[
@@ -86,7 +87,7 @@ export const serve = async (options: {
 	try {
 		const deadline = Date.now() + 30_000
 		// The success envelope is printed only after the port is bound. On failure the CLI must exit by itself.
-		while (running && !stdout.includes('"ok": true')) {
+		while (running && !/"ok":\s*true/.test(stdout)) {
 			if (Date.now() > deadline) throw new Error(`tevm serve did not start. stderr: ${stderr}`)
 			await new Promise((resolve) => setTimeout(resolve, 25))
 		}
@@ -101,7 +102,12 @@ export const serve = async (options: {
 			responses.push(error ? { error } : { result })
 		}
 	} finally {
-		if (running) child.kill('SIGTERM')
+		if (running) {
+			child.kill('SIGTERM')
+			const timeout = setTimeout(() => child.kill('SIGKILL'), 5_000)
+			await exited
+			clearTimeout(timeout)
+		}
 	}
 	const exitCode = await exited
 	const events = readFileSync(report, 'utf8')
@@ -121,15 +127,24 @@ export const serve = async (options: {
 }
 
 /**
- * Separate the single-line log records from the pretty-printed CLI envelope that shares stdout with them.
- * Any remaining text must be exactly one JSON document, so a truncated or merged line throws.
+ * Inspect the emitted logger records independently of the CLI's choice of stream.
+ * Older CLIs interleave the records with the response on stdout.
  */
-export const splitStdout = (stdout: string) => {
+export const parseOutput = (stdout: string, stderr = '') => {
 	const records: unknown[] = []
 	const rest: string[] = []
 	for (const line of stdout.split('\n')) {
-		if (line.startsWith('{"')) records.push(JSON.parse(line))
-		else rest.push(line)
+		if (line.startsWith('{"')) {
+			const value = JSON.parse(line)
+			if (typeof value.ok !== 'boolean') {
+				records.push(value)
+				continue
+			}
+		}
+		rest.push(line)
+	}
+	for (const line of stderr.split('\n')) {
+		if (line) records.push(JSON.parse(line))
 	}
 	return { records, envelope: JSON.parse(rest.join('\n')) as Record<string, unknown> }
 }

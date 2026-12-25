@@ -17,7 +17,11 @@ const reported = new Set()
 
 const packageDirectory = (file) => {
 	let directory = dirname(file)
-	while (!existsSync(join(directory, 'package.json'))) directory = dirname(directory)
+	while (!existsSync(join(directory, 'package.json'))) {
+		const parent = dirname(directory)
+		if (parent === directory) throw new Error(`No package.json found for ${file}`)
+		directory = parent
+	}
 	return directory
 }
 
