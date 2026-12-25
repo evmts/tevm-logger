@@ -37,7 +37,8 @@ The available levels are `fatal`, `error`, `warn`, `info`, `debug`, and `trace`.
 ### Redacting fields
 
 `createLogger` reads only `name` and `level`. TypeScript rejects a `redact` option there, and plain JavaScript ignores
-it, so the field is logged in clear text. Configure redaction on a child logger instead:
+it. In Node.js, configure redaction on a child logger. In a browser, remove sensitive fields before logging them.
+The browser logger ignores child redaction options.
 
 ```ts
 import { createLogger } from '@tevm/logger'
@@ -48,8 +49,8 @@ logger.info({ method: 'eth_call', headers: { authorization: 'example-token' } },
 // {"level":30,...,"name":"rpc-proxy","method":"eth_call","headers":{"authorization":"[Redacted]"},"msg":"request received"}
 ```
 
-Use the child everywhere: its own children inherit the redaction, but the logger returned by `createLogger` does not.
-Only the listed field paths are censored. Values interpolated into the message string are not.
+Use this child or its descendants for every request. The parent logger still prints the original fields.
+Redaction only covers the listed field paths. Keep sensitive values out of the message string.
 
 ## Development
 
