@@ -1,0 +1,7 @@
+7 withdrawals: 5 settled, 1 reverted, 1 failed
+  settled   ETH      5235416357362502844
+  settled   USDC     250000000
+  settled   DAI      1042377918264400915329
+  reverted  wd-7006  InsufficientLiquidity()
+  failed    wd-7007  ReceiptTimeoutError: no receipt after 30000 ms
+RECONCILED: every logged amount equals its ledger amount

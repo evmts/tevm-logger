@@ -52,6 +52,11 @@ logger.info({ method: 'eth_call', headers: { authorization: 'example-token' } },
 Use this child or its descendants for every request. The parent logger still prints the original fields.
 Redaction only covers the listed field paths. Keep sensitive values out of the message string.
 
+### Logging large integers
+
+The [BigInt example](https://github.com/evmts/tevm-logger/tree/main/tevm-logger-examples) shows how child serializers
+preserve integer values when another JavaScript program parses your logs. It runs offline with synthetic data.
+
 ## Development
 
 Use Node 26 and pnpm 12:

@@ -1,0 +1,13 @@
+{
+	"wd-7001": { "status": "settled", "blockNumber": "21400118", "gasUsed": "21000" },
+	"wd-7002": { "status": "settled", "blockNumber": "21400118", "gasUsed": "21000" },
+	"wd-7003": { "status": "settled", "blockNumber": "21400119", "gasUsed": "48537" },
+	"wd-7004": { "status": "settled", "blockNumber": "21400121", "gasUsed": "51742" },
+	"wd-7005": { "status": "settled", "blockNumber": "21400121", "gasUsed": "21000" },
+	"wd-7006": {
+		"status": "reverted",
+		"blockNumber": "21400122",
+		"gasUsed": "31906",
+		"reason": "InsufficientLiquidity()"
+	}
+}
