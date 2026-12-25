@@ -34,6 +34,29 @@ logger.info('TEVM is ready')
 
 The available levels are `fatal`, `error`, `warn`, `info`, `debug`, and `trace`.
 
+### Redacting fields
+
+`createLogger` reads only `name` and `level`. TypeScript rejects a `redact` option there, and plain JavaScript ignores
+it. In Node.js, configure redaction on a child logger. In a browser, remove sensitive fields before logging them.
+The browser logger ignores child redaction options.
+
+```ts
+import { createLogger } from '@tevm/logger'
+
+const logger = createLogger({ name: 'rpc-proxy', level: 'info' }).child({}, { redact: ['headers.authorization'] })
+
+logger.info({ method: 'eth_call', headers: { authorization: 'example-token' } }, 'request received')
+// {"level":30,...,"name":"rpc-proxy","method":"eth_call","headers":{"authorization":"[Redacted]"},"msg":"request received"}
+```
+
+Use this child or its descendants for every request. The parent logger still prints the original fields.
+Redaction only covers the listed field paths. Keep sensitive values out of the message string.
+
+### Logging large integers
+
+The [BigInt example](https://github.com/evmts/tevm-logger/tree/main/tevm-logger-examples) shows how child serializers
+preserve integer values when another JavaScript program parses your logs. It runs offline with synthetic data.
+
 ## Development
 
 Use Node 26 and pnpm 12:
@@ -51,6 +74,15 @@ pnpm bench
 
 The end-to-end suite uses the built ESM and CommonJS entry points. Benchmarks report throughput for
 construction, filtering, and child bindings without enforcing machine-dependent thresholds.
+
+`pnpm test:tevm-cli` runs the real `tevm serve` binary against both its locked logger and this checkout, offline. It
+needs both packages built and a [tevm-cli](https://github.com/evmts/tevm-cli) checkout. Without `TEVM_CLI_DIR` the CLI
+cases are reported as skipped:
+
+```sh
+pnpm build
+TEVM_CLI_DIR=../tevm-cli/packages/tevm-cli pnpm test:tevm-cli
+```
 
 Package API documentation lives at [logger.tevm.sh](https://logger.tevm.sh). The site source is in
 [`site/`](https://github.com/evmts/tevm-logger/tree/main/site) (built with [vocs](https://vocs.dev)):
