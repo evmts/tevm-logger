@@ -33,6 +33,33 @@ Every record still carries `name: "tevm-node"`, plus the `component` you bound:
 {"level":30,"time":1739577600001,"name":"tevm-node","component":"rpc","method":"eth_blockNumber","msg":"served request"}
 ```
 
+## Change the level for one component
+
+In Node.js, a child follows the parent's log level until you set the child's
+own level. Changing that child leaves its parent and siblings alone. Run
+`node levels.ts` to see which records pass each threshold.
+
+```ts [levels.ts]
+import { createLogger } from '@tevm/logger'
+
+const root = createLogger({ name: 'tevm-node', level: 'warn' })
+const rpc = root.child({ component: 'rpc' })
+const evm = root.child({ component: 'evm' })
+
+rpc.level = 'debug'
+rpc.debug('request received')
+evm.debug('execution started')
+root.info('listening')
+
+root.level = 'info'
+evm.info('execution finished')
+rpc.debug('response sent')
+```
+
+Expect three messages in order. The RPC child emits both debug messages,
+and the EVM child emits `execution finished` after the parent switches to
+`info`. The earlier EVM debug and root info messages stay filtered out.
+
 ## Per-request context
 
 The common case: bind a request id once, then log freely inside the handler.

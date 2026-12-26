@@ -5,8 +5,9 @@ description: Install @tevm/logger with npm, pnpm, yarn, or bun.
 
 # Installation
 
-`@tevm/logger` is published to npm as **`@tevm/logger`**. The current release line is `1.0.0-rc.x` — the same
-release-candidate line as the rest of Tevm 1.0.
+Install `@tevm/logger` directly in the package that imports it. The logger is
+versioned independently of Tevm core. A transitive copy installed by another
+dependency may be unavailable to your code.
 
 :::code-group
 
@@ -30,7 +31,8 @@ bun add @tevm/logger
 
 ## Version ranges
 
-Use a caret range so package managers can install compatible logger fixes without requiring a source change:
+For projects already using the release candidate, a caret range can also admit
+a stable release.
 
 ```json [package.json]
 {
@@ -42,18 +44,15 @@ Use a caret range so package managers can install compatible logger fixes withou
 
 `^1.0.0-rc.151` accepts later prereleases with the same `1.0.0` tuple and the eventual stable `1.x` releases,
 while excluding `2.0.0`. npm does not select prereleases with a different tuple (for example `1.0.1-rc.1`)
-unless that prerelease is named explicitly. Once `1.0.0` final ships, new installs should use `"^1.0.0"`.
+unless that prerelease is named explicitly. Check `pnpm list @tevm/logger` to
+see which version is installed.
 
-If you already depend on `tevm`, you do not need to install this package separately — `tevm` depends on it and
-re-exports nothing you need. Install it directly when you are writing a package that logs but should not depend
-on the Tevm runtime.
-
-## Requirements
+## Requirements for this checkout
 
 | Requirement | Value                                                |
 | ----------- | ---------------------------------------------------- |
 | Node.js     | `^24.24.0` or `^26.15.1` (the `engines` field of this package)       |
-| Runtime dep | `pino@^10.3.1` (installed for you)                    |
+| Runtime dep | `pino@^10.4.0` (installed for you)                    |
 | Module      | ESM and CommonJS builds are both published            |
 | Types       | Bundled — no `@types/*` package needed                |
 
