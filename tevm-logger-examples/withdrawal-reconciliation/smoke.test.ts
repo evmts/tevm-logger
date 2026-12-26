@@ -82,3 +82,18 @@ test('the report rejects incorrect assets and unknown outcomes even when the amo
 		assert.match(stderr, /LEDGER MISMATCH\n {2}wd-7001/)
 	}
 })
+
+for (const value of [null, [], 7, true, 'diagnostic']) {
+	for (const recover of [false, true]) {
+		test(`rejects a non-record line containing ${JSON.stringify(value)} (recover=${recover})`, () => {
+			const path = 'out/non-record.ndjson'
+			const lines = read('expected/settle.ndjson').trimEnd().split('\n')
+			lines.splice(2, 0, JSON.stringify(value))
+			writeFileSync(`${cwd}/${path}`, lines.join('\n'))
+			const result = run('reconcile.ts', ...(recover ? ['--recover'] : []), path)
+			assert.equal(result.status, 2)
+			assert.equal(result.stdout, '')
+			assert.match(result.stderr, /^out\/non-record\.ndjson:3 is not a JSON log record:/)
+		})
+	}
+}

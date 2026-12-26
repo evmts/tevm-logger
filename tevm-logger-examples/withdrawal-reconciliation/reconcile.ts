@@ -24,7 +24,7 @@ const parseExact = (line: string) =>
 		typeof value === 'number' && !Number.isSafeInteger(value) && source && /^-?\d+$/.test(source)
 			? BigInt(source)
 			: value,
-	) as LogRecord
+	)
 
 const readLog = (path: string) =>
 	readFileSync(path, 'utf8')
@@ -32,7 +32,11 @@ const readLog = (path: string) =>
 		.split('\n')
 		.map((line, index) => {
 			try {
-				return parseExact(line)
+				const record = parseExact(line)
+				if (typeof record !== 'object' || record === null || Array.isArray(record)) {
+					throw new Error('Expected a JSON object')
+				}
+				return record as LogRecord
 			} catch {
 				throw new Error(`${path}:${index + 1} is not a JSON log record: ${line.slice(0, 60)}`)
 			}
