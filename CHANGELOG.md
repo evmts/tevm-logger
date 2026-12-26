@@ -1,5 +1,11 @@
 # @tevm/logger
 
+## 1.0.1
+
+### Patch Changes
+
+- 1514336: Document how to redact fields with a child logger in the README.
+
 ## 1.0.0
 
 ### Patch Changes
