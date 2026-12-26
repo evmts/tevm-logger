@@ -21,4 +21,10 @@ def message (value : String) := "rpc " ++ value
 theorem message_injective (a b : String) (h : message a = message b) : a = b := by
   simpa [message] using h
 
+theorem threshold_behavior_injective (a b : Fin 6)
+    (h : ∀ s, enabled a s ↔ enabled b s) : a = b := by
+  apply Fin.ext
+  exact Nat.le_antisymm ((h b).mpr (Nat.le_refl b.val))
+    ((h a).mp (Nat.le_refl a.val))
+
 end LoggerModel
