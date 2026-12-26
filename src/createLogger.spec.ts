@@ -112,3 +112,19 @@ describe(createLogger.name, () => {
 		})
 	})
 })
+
+it('isolates child level changes from its parent and sibling', () => {
+	const root = createLogger({ name: 'child-threshold', level: 'warn' })
+	const child = root.child({ requestId: 'req-1' })
+	const sibling = root.child({ requestId: 'req-2' })
+
+	child.level = 'trace'
+
+	expect(child.level).toBe('trace')
+	expect(child.isLevelEnabled('trace')).toBe(true)
+	for (const logger of [root, sibling]) {
+		expect(logger.level).toBe('warn')
+		expect(logger.isLevelEnabled('info')).toBe(false)
+		expect(logger.isLevelEnabled('warn')).toBe(true)
+	}
+})
