@@ -3,9 +3,8 @@
 [![CI](https://github.com/evmts/tevm-logger/actions/workflows/ci.yml/badge.svg)](https://github.com/evmts/tevm-logger/actions/workflows/ci.yml)
 [![npm](https://img.shields.io/npm/v/@tevm/logger.svg)](https://www.npmjs.com/package/@tevm/logger)
 
-Shared structured logging for [TEVM](https://tevm.sh). This package is the small logging layer used by TEVM core and
-bundler packages. It wraps [pino](https://getpino.io) so TEVM components can use a consistent logger without depending
-on the rest of the TEVM runtime.
+Structured logging for [TEVM](https://tevm.sh) applications. This package wraps [pino](https://getpino.io)
+and can be used independently of the TEVM runtime.
 
 This repository was extracted from the
 [TEVM repository](https://github.com/evmts/tevm) with its package history preserved. It is versioned and released
@@ -37,6 +36,13 @@ Always supply `level`. If your browser app relied on the previous default, pass 
 
 The available levels are `fatal`, `error`, `warn`, `info`, `debug`, and `trace`.
 
+### Tevm Node compatibility
+
+In Tevm 1.0 prereleases such as `1.0.0-rc.153`, set `loggingLevel` and reuse `node.logger`.
+In the Tevm 2.x source, `createTevmNode` returns a `ZevmEngine` without either API. Create a logger
+in your application and [observe request events](https://logger.tevm.sh/guides/tevm-node) to record
+allowlisted method names without parameters or results.
+
 ### Redacting fields
 
 `createLogger` reads only `name` and `level`. TypeScript rejects a `redact` option there, and plain JavaScript ignores
@@ -54,6 +60,8 @@ logger.info({ method: 'eth_call', headers: { authorization: 'example-token' } },
 
 Use this child or its descendants for every request. The parent logger still prints the original fields.
 Redaction only covers the listed field paths. Keep sensitive values out of the message string.
+See the [production guide](https://logger.tevm.sh/guides/production) for handling shutdown signals
+and writing a fixed crash reason synchronously to stderr.
 
 ### Logging large integers
 

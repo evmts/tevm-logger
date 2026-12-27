@@ -1,4 +1,4 @@
-import { execFileSync } from 'node:child_process'
+import { execFileSync, spawnSync } from 'node:child_process'
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -181,6 +181,69 @@ it('redacts the credential in the README redaction example', () => {
 		headers: { authorization: '[Redacted]' },
 		msg: 'request received',
 	})
+})
+
+it('writes one safe fatal record to stderr before the production example exits', () => {
+	const guide = readFileSync(new URL('../site/src/pages/guides/production.mdx', import.meta.url), 'utf8')
+	const example = /```ts \[crash-handler\.ts\]\n([\s\S]*?)```/.exec(guide)?.[1]
+	if (!example) throw new Error('Missing crash-handler.ts in the production guide')
+
+	const child = spawnSync(
+		process.execPath,
+		[
+			'--input-type=module-typescript',
+			'--eval',
+			`${example}
+			throw Object.assign(new Error('synthetic-secret'), { privateKey: 'synthetic-key' })`,
+		],
+		{ encoding: 'utf8', timeout: 5000 },
+	)
+	expect(child.error).toBeUndefined()
+	expect(child.status).toBe(1)
+	expect(child.stdout).toBe('')
+	expect(child.stderr).toMatch(/^[^\n]+\n$/)
+	expect(child.stderr).not.toContain('synthetic-')
+	expect(JSON.parse(child.stderr)).toEqual({
+		level: 60,
+		time: expect.any(Number),
+		pid: child.pid,
+		hostname: expect.any(String),
+		name: 'tevm-node',
+		reason: 'uncaughtException',
+		msg: 'process terminating',
+	})
+})
+
+it('bounds method names and omits request data in the Tevm 2.x guide', () => {
+	const guide = readFileSync(new URL('../site/src/pages/guides/tevm-node.mdx', import.meta.url), 'utf8')
+	const example = /```ts \[observe-requests\.ts\]\n([\s\S]*?)```/.exec(guide)?.[1]
+	if (!example) throw new Error('Missing observe-requests.ts in the Tevm Node guide')
+
+	const stdout = execFileSync(
+		process.execPath,
+		[
+			'--input-type=module-typescript',
+			'--eval',
+			`${example}
+			import { EventEmitter } from 'node:events'
+			const events = new EventEmitter()
+			observeRequests({ events })
+			for (const method of ['eth_chainId', 'synthetic-method']) {
+				events.emit('request', { method, params: ['synthetic-param'] })
+			}`,
+		],
+		{ encoding: 'utf8' },
+	)
+	expect(stdout).not.toContain('synthetic-')
+	expect(
+		stdout
+			.trimEnd()
+			.split('\n')
+			.map((line) => JSON.parse(line)),
+	).toMatchObject([
+		{ level: 20, name: 'tevm-rpc', method: 'eth_chainId' },
+		{ level: 20, name: 'tevm-rpc', method: 'other' },
+	])
 })
 
 const runConsumer = (program: string) => {

@@ -1,13 +1,12 @@
 ---
 title: Transports & redaction in production
-description: Ship logs to files or collectors, redact secrets, and flush before exit.
+description: Redact secrets, drain transports on shutdown, and report crashes to stderr.
 ---
 
 # Transports & redaction in production
 
-In production you want three things from a logger: it should not block, it should not leak secrets, and it
-should not lose the last record when the process dies. pino gives you all three; `createLogger` gives you the
-default, and you reach for pino directly when you need more.
+Use stdout for routine records and let the platform collect them. If you use a worker transport,
+allow time for it to drain during shutdown. Keep a separate synchronous destination for crashes.
 
 ## What `createLogger` gives you by default
 
@@ -17,9 +16,8 @@ import { createLogger } from '@tevm/logger'
 const logger = createLogger({ name: 'tevm-node', level: 'info' })
 ```
 
-That writes newline-delimited JSON synchronously to stdout (fd 1). For a containerized process whose stdout is
-collected by Docker, Kubernetes, or systemd, this is the right answer and you should stop here. Let the platform
-own shipping.
+In Node.js this writes newline-delimited JSON to stdout (fd 1). Pino can buffer writes.
+Allow the event loop to drain on normal exit.
 
 The following examples import `pino` directly. Install it in the package that runs them.
 
@@ -65,7 +63,7 @@ a message built with template interpolation leaks. Always pass values as fields.
 
 ## Writing to a file or a collector
 
-Transports run the formatting and I/O on a worker thread, so the main thread is never blocked:
+A worker transport can move file I/O off the main thread. Configure redaction before sending records to it.
 
 ```ts [file-transport.ts]
 import type { Logger } from '@tevm/logger'
@@ -74,11 +72,12 @@ import { pino } from 'pino'
 export const logger: Logger = pino({
 	name: 'tevm-node',
 	level: 'info',
+	redact: ['forkUrl', 'privateKey', 'req.headers.authorization', '*.apiKey'],
 	transport: {
 		targets: [
 			// Keep JSON output on stdout…
 			{ target: 'pino/file', level: 'info', options: { destination: 1 } },
-			// …and a durable copy on disk.
+			// …and a second copy on disk.
 			{ target: 'pino/file', level: 'warn', options: { destination: './logs/tevm.log', mkdir: true } },
 		],
 	},
@@ -94,11 +93,13 @@ installed as runtime dependencies.
 
 ## Flushing before exit
 
-Async transports buffer. If the process exits without flushing, you lose the records that mattered most — the
-ones just before the crash.
+### SIGTERM and SIGINT
+
+On a planned shutdown, stop accepting work and finish in-flight requests before writing the last record.
+End the transport once and wait for `close`. A call to `logger.flush()` alone returns before an asynchronous
+flush completes. Set a deadline shorter than your supervisor's grace period.
 
 ```ts [graceful-shutdown.ts]
-import type { Logger } from '@tevm/logger'
 import { pino } from 'pino'
 
 const transport = pino.transport({
@@ -106,27 +107,59 @@ const transport = pino.transport({
 	options: { destination: './logs/tevm.log', mkdir: true },
 })
 
-export const logger: Logger = pino({ name: 'tevm-node', level: 'info' }, transport) as Logger
+export const logger = pino({
+	name: 'tevm-node',
+	redact: ['forkUrl', 'privateKey', 'req.headers.authorization', '*.apiKey'],
+}, transport)
 
+let stopping = false
 const shutdown = (signal: NodeJS.Signals) => {
+	if (stopping) return
+	stopping = true
+	const deadline = setTimeout(() => process.exit(1), 10_000)
+	// Close your server and await outstanding work here before ending the transport.
 	logger.info({ signal }, 'shutting down')
-	// Flush buffered records, then exit once the transport has drained.
-	logger.flush()
-	transport.on('close', () => process.exit(0))
+	transport.once('close', () => clearTimeout(deadline))
 	transport.end()
 }
 
 process.on('SIGINT', shutdown)
 process.on('SIGTERM', shutdown)
-
-process.on('uncaughtException', (error) => {
-	logger.fatal({ err: error }, 'uncaught exception')
-	logger.flush()
-	process.exit(1)
-})
-
-logger.info('node started')
 ```
+
+The timer keeps Node alive until the transport closes. After that, let Node exit naturally.
+If the deadline expires, the process exits with status 1 and buffered records may be lost.
+
+### Uncaught exceptions
+
+Install this handler once at application startup. Use a dedicated synchronous stderr destination
+(fd 2) so the fatal record can be written even when the worker is still starting. The fixed reason
+keeps exception messages, stacks, causes and attached request data out of the log.
+
+```ts [crash-handler.ts]
+import { pino } from 'pino'
+
+const crashLogger = pino(
+	{
+		name: 'tevm-node',
+		level: 'fatal',
+		redact: ['err', 'forkUrl', 'privateKey', 'req.headers.authorization', '*.apiKey'],
+	},
+	pino.destination({ dest: 2, sync: true }),
+)
+
+process.once('uncaughtException', () => {
+	try {
+		crashLogger.fatal({ reason: 'uncaughtException' }, 'process terminating')
+	} finally {
+		process.exit(1)
+	}
+})
+```
+
+Collect stderr alongside stdout. Expect one JSON record with `level: 60` and exit status 1.
+Let the supervisor restart the process. A synchronous write can block or fail and cannot guarantee
+collector delivery or recover records still buffered by other transports.
 
 ## A production checklist
 
@@ -135,5 +168,5 @@ logger.info('node started')
 - **Redact** fork URLs, private keys, and `authorization` headers.
 - **Never interpolate secrets into messages** — redaction cannot see inside `msg`.
 - **Bind a `name`** per component so you can filter by subsystem.
-- **Log errors under `err`** so pino's serializer emits the type, message, and stack.
-- **Flush on `SIGTERM`/`SIGINT`/`uncaughtException`** if you use an async transport.
+- **Use fixed error reasons** when an exception could include secrets.
+- **Drain transports** on planned shutdown and **write crashes synchronously** to stderr.

@@ -68,7 +68,7 @@ export const loggerFromUnknownLevel = (name: string, level: string): Logger => {
 
 ## Behavior
 
-- **Destination.** Node: newline-delimited JSON on stdout (fd 1), written synchronously. Browser: routed to the
+- **Destination.** Node: newline-delimited JSON on stdout (fd 1), which Pino can buffer. Browser: routed to the
   matching `console` method.
 - **Node records include** `level` (numeric), `time` (epoch ms), `name`, `pid`, and `hostname`.
 - **Convert large integers to strings** before logging block numbers or wei values. Pino can emit a BigInt
@@ -126,7 +126,7 @@ The most commonly used members. See the [pino API](https://getpino.io/#/docs/api
 | `level`                                    | Readable **and writable** — change verbosity at runtime.             |
 | `isLevelEnabled(level)`                    | Guard expensive payload construction.                                |
 | `silent(...)`                              | No-op; useful as a default logger.                                   |
-| `flush()`                                  | Flush buffered records (only meaningful with async transports).      |
+| `flush()`                                  | Request a flush of buffered records on supported destinations.      |
 
 ## Source
 

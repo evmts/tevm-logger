@@ -101,8 +101,9 @@ if (logger.isLevelEnabled('trace')) {
 
 ### `flush()`
 
-Flushes buffered records. A no-op for the default synchronous stdout destination; required before exit when you
-use an async transport ([Transports & redaction](/guides/production)).
+Requests a flush when the destination supports it. Pino can buffer stdout writes.
+Calling `logger.flush()` and immediately exiting can lose records. See
+[Transports & redaction](/guides/production) for graceful shutdown and crash handling.
 
 ## A note on the type
 

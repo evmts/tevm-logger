@@ -1,19 +1,43 @@
 ---
 title: Using the logger with Tevm Node
-description: How loggingLevel, node.logger, and @tevm/logger fit together.
+description: Observe engine requests in Tevm 2.x or reuse the logger in Tevm 1.0 prereleases.
 ---
 
 # Using the logger with Tevm Node
 
-:::warning
-This guide covers the Tevm **1.0 prereleases**, such as `1.0.0-rc.153`. In the Tevm 2.0 source, `createTevmNode`
-is an alias of `createZevmEngine`, which has no `loggingLevel` option or `logger` property.
-:::
+## Tevm 2.x
 
-You rarely construct a logger for Tevm — Tevm constructs one for you. Understanding which knob controls it
-saves a lot of guessing.
+In the [2.0 source](https://github.com/evmts/tevm/blob/294c12aeee9930b661606828f58ec5e8dc277c52/packages/node/src/index.ts),
+`createTevmNode` is an alias of `createZevmEngine`. There is no `loggingLevel` option or `node.logger`.
+Create an application logger and call `observeRequests(engine)` once before submitting requests.
 
-## `loggingLevel` creates the node's logger
+```ts [observe-requests.ts]
+import { createLogger } from '@tevm/logger'
+import type { ZevmEngine } from '@tevm/node'
+
+const logger = createLogger({ name: 'tevm-rpc', level: 'debug' })
+const methods = new Set(['eth_call', 'eth_chainId', 'eth_blockNumber'])
+
+export function observeRequests(engine: ZevmEngine) {
+	engine.events.on('request', ({ method }) => {
+		logger.debug({ method: methods.has(method) ? method : 'other' }, 'dispatching RPC')
+	})
+}
+```
+
+For `await engine.request({ method: 'eth_chainId' })`, expect a debug record with `method: "eth_chainId"`.
+The allowlist limits the field to four values even for user-supplied methods. Omit parameters, results and
+raw errors. Raise the threshold to `info` to silence these per-request diagnostics.
+
+The [request event](https://github.com/evmts/tevm/blob/294c12aeee9930b661606828f58ec5e8dc277c52/packages/node/src/createEngineRpc.js)
+marks dispatch, and `response` fires only on success. Handle rejections at the `request()` call site.
+The `error` event reports observer failures. Raw `engine.rpc()` calls bypass request and response events.
+
+## Tevm 1.0 prereleases
+
+The remaining examples target releases such as `1.0.0-rc.153`, which construct a logger for you.
+
+### `loggingLevel` creates the node's logger
 
 `createTevmNode` accepts a `loggingLevel` option typed as `LogOptions['level']` — the exact `Level` union this
 package exports. It builds the node's logger with it:
@@ -43,7 +67,7 @@ await node.ready()
 node.logger.info({ chainId: 1 }, 'node is ready')
 ```
 
-## Reusing the node's logger
+### Reusing the node's logger
 
 `TevmNode` exposes the logger it built as `node.logger`, typed as `Logger` from this package. Log your own
 application events through it and they land in the same stream, at the same level, with the same shape as
@@ -67,7 +91,7 @@ const data = encodeFunctionData({
 	args: ['0x0000000000000000000000000000000000000001'],
 })
 
-appLogger.info({ data }, 'calling balanceOf')
+appLogger.info('calling balanceOf')
 
 const vm = await node.getVm()
 const result = await vm.evm.runCall({
@@ -78,7 +102,7 @@ const result = await vm.evm.runCall({
 appLogger.info({ gasUsed: String(result.execResult.executionGasUsed) }, 'call finished')
 ```
 
-## Turning up Tevm's own verbosity
+### Turning up Tevm's own verbosity
 
 When something inside Tevm misbehaves, raise `loggingLevel` rather than adding your own logging around it:
 
@@ -118,7 +142,7 @@ try {
 }
 ```
 
-## Which packages use this logger
+### Which packages use this logger
 
 In the Tevm 1.0 prereleases, `@tevm/logger` is a dependency of `@tevm/common`, `@tevm/node`, `@tevm/blockchain`,
 `@tevm/evm`, `@tevm/state`, and the bundler package `@tevm/compiler`. Filtering on the `name`
