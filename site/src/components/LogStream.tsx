@@ -76,8 +76,8 @@ export function LogLineRow({ line }: { line: LogLine }) {
 				{'{'}
 				<span className="tevm-log-key">"level"</span>:{levelValue(line.level)},{' '}
 				<span className="tevm-log-key">"time"</span>:{line.time}, <span className="tevm-log-key">"pid"</span>:{line.pid}
-				, <span className="tevm-log-key">"name"</span>:"{line.name}", <span className="tevm-log-key">"msg"</span>:
-				<span className="tevm-log-msg">"{line.msg}"</span>
+				, <span className="tevm-log-key">"name"</span>:{JSON.stringify(line.name)},{' '}
+				<span className="tevm-log-key">"msg"</span>:<span className="tevm-log-msg">{JSON.stringify(line.msg)}</span>
 				{'}'}
 			</span>
 		</div>

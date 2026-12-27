@@ -42,7 +42,11 @@ so a crash in your program is not masked by a healthy `pino-pretty`.
 
 If you cannot control how the process is launched, configure the transport yourself. `createLogger` does not
 accept transport options, so build the pino instance directly for the dev path and keep `createLogger` for
-everything else:
+everything else. The example imports `pino` in every environment, so install it as a runtime dependency.
+
+```bash
+pnpm add "pino@^10.4.0"
+```
 
 ```ts [logger.ts]
 import { createLogger, type Level, type Logger } from '@tevm/logger'

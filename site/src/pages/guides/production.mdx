@@ -21,6 +21,12 @@ That writes newline-delimited JSON synchronously to stdout (fd 1). For a contain
 collected by Docker, Kubernetes, or systemd, this is the right answer and you should stop here. Let the platform
 own shipping.
 
+The following examples import `pino` directly. Install it in the package that runs them.
+
+```bash
+pnpm add "pino@^10.4.0"
+```
+
 ## Redacting secrets
 
 RPC URLs with API keys and private keys must never reach a log aggregator. Configure `redact` on a pino instance:
@@ -82,7 +88,7 @@ logger.info('this goes to stdout only')
 logger.warn({ blockNumber: String(21_000_000n) }, 'this goes to stdout and the file')
 ```
 
-`pino/file` is built into pino, so this needs no extra dependency. Third-party targets
+`pino/file` comes with `pino`. Third-party targets
 (`pino-loki`, `pino-datadog-transport`, `pino-opentelemetry-transport`, …) follow the same shape and must be
 installed as runtime dependencies.
 

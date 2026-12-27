@@ -300,6 +300,8 @@
 }
 
 .tevm-terminal-body {
+	/* Use the dark badge palette on the terminal’s dark background in either page theme. */
+	color-scheme: dark;
 	font-family: var(--tevm-mono);
 	font-size: 0.8rem;
 	line-height: 1.7;

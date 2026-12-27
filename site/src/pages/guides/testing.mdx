@@ -8,25 +8,32 @@ description: Assert on log output without polluting test output, using pino stre
 Code under test should not spray JSON across your test reporter, and sometimes the log record *is* the behavior
 you want to assert. Both are solved by giving the logger a destination you control.
 
-## Silence logs in tests
+## Filter out logs below fatal
 
-The cheapest option: create the logger at a level nothing reaches.
+A logger set to `fatal` still prints fatal records. To keep every record off stdout, use the capture stream below.
 
-```ts [silent.test.ts]
+```ts [filter.test.ts]
 import { createLogger } from '@tevm/logger'
 import { expect, test } from 'vitest'
 
-test('logger can be silenced with a high level', () => {
+test('only fatal records are enabled', () => {
 	const logger = createLogger({ name: 'test', level: 'fatal' })
 
 	logger.info('never printed')
 	logger.debug('never printed')
 
 	expect(logger.isLevelEnabled('info')).toBe(false)
+	expect(logger.isLevelEnabled('fatal')).toBe(true)
 })
 ```
 
 ## Capture and assert on records
+
+The capture helper imports `pino` directly. If you only use it in tests, install it as a development dependency.
+
+```bash
+pnpm add -D "pino@^10.4.0"
+```
 
 To assert on what was logged, build a pino instance over a writable stream. This is the same object shape
 `createLogger` returns, so anything that accepts a `Logger` accepts it.

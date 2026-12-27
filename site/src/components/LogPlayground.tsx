@@ -120,7 +120,7 @@ export function LogPlayground() {
 					<span className="tevm-terminal-dot" />
 					<span className="tevm-terminal-dot" />
 					<span className="tevm-terminal-title">
-						createLogger({'{'} name: '{name}', level: '{minLevel}' {'}'})
+						createLogger({'{'} name: {JSON.stringify(name)}, level: {JSON.stringify(minLevel)} {'}'})
 					</span>
 				</div>
 				<div className="tevm-terminal-body">
