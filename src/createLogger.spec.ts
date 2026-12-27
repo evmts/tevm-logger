@@ -128,3 +128,121 @@ it('isolates child level changes from its parent and sibling', () => {
 		expect(logger.isLevelEnabled('warn')).toBe(true)
 	}
 })
+
+describe('configuration and binding lifetime', () => {
+	it('takes a snapshot of reusable options at construction', () => {
+		const options: { level: Level; name: string } = { level: 'info', name: 'rpc' }
+		const first = createLogger(options)
+		options.name = 'worker'
+		options.level = 'error'
+		const second = createLogger(options)
+		expect(first.bindings()).toEqual({ name: 'rpc' })
+		expect(first.level).toBe('info')
+		expect(second.bindings()).toEqual({ name: 'worker' })
+		expect(second.level).toBe('error')
+	})
+
+	it('does not evaluate unrelated option getters', () => {
+		const options = {
+			name: 'rpc',
+			level: 'info' as const,
+			get transport() {
+				throw new Error('unexpected transport lookup')
+			},
+		}
+		expect(createLogger(options).bindings()).toEqual({ name: 'rpc' })
+	})
+
+	it('rejects a missing level before touching stdout', () => {
+		const lines = captureStdout(() => {
+			expect(() => createLogger({ name: 'rpc', level: undefined as never })).toThrow('A log level is required')
+		})
+		expect(lines).toEqual([])
+	})
+
+	it('preserves the active threshold after a failed runtime update', () => {
+		const logger = createLogger({ name: 'rpc', level: 'warn' })
+		expect(() => {
+			logger.level = 'unsupported'
+		}).toThrow()
+		expect(logger.level).toBe('warn')
+		expect(logger.isLevelEnabled('info')).toBe(false)
+		expect(logger.isLevelEnabled('warn')).toBe(true)
+	})
+
+	it('honors an explicit child threshold across parent changes', () => {
+		const root = createLogger({ name: 'rpc', level: 'info' })
+		const child = root.child({}, { level: 'error' })
+		root.level = 'debug'
+		expect(child.isLevelEnabled('warn')).toBe(false)
+		expect(child.isLevelEnabled('error')).toBe(true)
+		expect(root.isLevelEnabled('debug')).toBe(true)
+	})
+
+	it('snapshots nested child context before a request object is reused', () => {
+		const context = { request: { id: 1 } }
+		const child = createLogger({ name: 'rpc', level: 'info' }).child(context)
+		context.request.id = 2
+		expect(child.bindings()).toEqual({ name: 'rpc', request: { id: 1 } })
+	})
+
+	it('keeps the component name when adding bindings after construction', () => {
+		const logger = createLogger({ name: 'rpc', level: 'info' })
+		logger.setBindings({ chainId: 1 })
+		logger.setBindings({ region: 'west' })
+		expect(logger.child({}).bindings()).toEqual({ name: 'rpc', chainId: 1, region: 'west' })
+	})
+})
+
+describe('record serialization', () => {
+	it('skips serialization entirely for suppressed calls', () => {
+		const serialize = vi.fn()
+		const lines = captureStdout(() => {
+			createLogger({ name: 'rpc', level: 'warn' })
+				.child({}, { serializers: { tx: serialize } })
+				.info({ tx: {} })
+		})
+		expect(serialize).not.toHaveBeenCalled()
+		expect(lines).toEqual([])
+	})
+
+	it('uses the error message when a bare Error is logged', () => {
+		const [line] = captureStdout(() => {
+			createLogger({ name: 'rpc', level: 'error' }).error(new RangeError('out of gas'))
+		})
+		expect(JSON.parse(String(line))).toMatchObject({
+			msg: 'out of gas',
+			err: { type: 'RangeError', message: 'out of gas' },
+		})
+	})
+
+	it('omits msg on a fields-only call and preserves false, zero and null', () => {
+		const [line] = captureStdout(() => {
+			createLogger({ name: 'rpc', level: 'info' }).info({ cached: false, count: 0, next: null })
+		})
+		const record = JSON.parse(String(line))
+		expect(record).toMatchObject({ cached: false, count: 0, next: null })
+		expect(record).not.toHaveProperty('msg')
+	})
+
+	it('retains surrounding fields when a nested object is circular', () => {
+		const request: { id: number; self?: unknown } = { id: 1 }
+		request.self = request
+		const [line] = captureStdout(() => {
+			createLogger({ name: 'rpc', level: 'info' }).info({ request }, 'received')
+		})
+		expect(JSON.parse(String(line))).toMatchObject({ request: { id: 1, self: '[Circular]' }, msg: 'received' })
+	})
+
+	it('applies a child serializer exactly once without replacing the original field', () => {
+		const serialize = vi.fn((tx: { id: number }) => tx.id)
+		const fields = { tx: { id: 7 } }
+		const [line] = captureStdout(() => {
+			const logger = createLogger({ name: 'rpc', level: 'info' })
+			logger.child({}, { serializers: { tx: serialize } }).info(fields)
+		})
+		expect(serialize).toHaveBeenCalledTimes(1)
+		expect(JSON.parse(String(line))).toMatchObject({ tx: 7 })
+		expect(fields).toEqual({ tx: { id: 7 } })
+	})
+})

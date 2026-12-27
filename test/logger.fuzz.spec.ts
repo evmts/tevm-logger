@@ -189,3 +189,100 @@ it('matches a model of logger trees across creation, child bindings, level chang
 		write.mockRestore()
 	}
 })
+
+const captureRecords = (emit: () => void) => {
+	const write = vi.spyOn(process.stdout, 'write').mockReturnValue(true)
+	try {
+		emit()
+		return write.mock.calls.map(([line]) => JSON.parse(String(line)))
+	} finally {
+		write.mockRestore()
+	}
+}
+
+it('leaves the threshold and enabled methods intact after rejected runtime changes', async () => {
+	await fc.assert(
+		fc.property(level, text, (initial, suffix) => {
+			const records = captureRecords(() => {
+				const logger = createLogger({ name: 'rpc', level: initial })
+				expect(() => {
+					logger.level = `unknown-${suffix}`
+				}).toThrow()
+				for (const severity of levels) logger[severity](severity)
+			})
+			expect(records.map(({ msg }) => msg)).toEqual(levels.slice(levels.indexOf(initial)))
+		}),
+	)
+})
+
+it('serializes arbitrary signed 256-bit quantities as lossless decimal strings', async () => {
+	const quantity = fc.bigInt({ min: -(2n ** 255n), max: 2n ** 255n - 1n })
+	await fc.assert(
+		fc.property(quantity, text, (balance, id) => {
+			const records = captureRecords(() => {
+				const root = createLogger({ name: 'vm', level: 'info' })
+				root
+					.child({}, { serializers: { balance: String } })
+					.child({ id })
+					.info({ balance })
+			})
+			expect(records).toMatchObject([{ id, balance: balance.toString() }])
+		}),
+	)
+})
+
+it('substitutes multiple arguments without interpreting percent signs inside their values', async () => {
+	await fc.assert(
+		fc.property(text, text, fc.integer(), (method, peer, count) => {
+			const records = captureRecords(() => {
+				createLogger({ name: 'rpc', level: 'info' }).info('call %s at %s x%d', method, peer, count)
+			})
+			expect(records).toMatchObject([{ msg: `call ${method} at ${peer} x${count}` }])
+		}),
+	)
+})
+
+it('redacts each member of a batch while preserving its order and the input array', async () => {
+	await fc.assert(
+		fc.property(fc.array(text, { maxLength: 12 }), (tokens) => {
+			const batch = tokens.map((token, id) => ({ token, id }))
+			const records = captureRecords(() => {
+				const root = createLogger({ name: 'rpc', level: 'info' })
+				root.child({}, { redact: ['batch[*].token'] }).info({ batch })
+			})
+			expect(records).toMatchObject([{ batch: tokens.map((_, id) => ({ token: '[Redacted]', id })) }])
+			expect(batch.map(({ token }) => token)).toEqual(tokens)
+		}),
+	)
+})
+
+it('invokes child serializers only for the enabled subsequence of a call stream', async () => {
+	await fc.assert(
+		fc.property(level, fc.array(level, { maxLength: 30 }), (threshold, severities) => {
+			const seen: number[] = []
+			const serialize = (id: number) => {
+				seen.push(id)
+				return `request-${id}`
+			}
+			const records = captureRecords(() => {
+				const root = createLogger({ name: 'rpc', level: threshold })
+				const child = root.child({}, { serializers: { id: serialize } })
+				for (const [id, severity] of severities.entries()) child[severity]({ id })
+			})
+			const enabled = severities.flatMap((s, i) => (levels.indexOf(s) >= levels.indexOf(threshold) ? [i] : []))
+			expect(seen).toEqual(enabled)
+			expect(records.map(({ id }) => id)).toEqual(enabled.map((i) => `request-${i}`))
+		}),
+	)
+})
+
+it('round trips arbitrary error messages independently of the explicit log message', async () => {
+	await fc.assert(
+		fc.property(text, text, (reason, message) => {
+			const records = captureRecords(() => {
+				createLogger({ name: 'rpc', level: 'error' }).error({ err: new TypeError(reason) }, 'failed: %s', message)
+			})
+			expect(records).toMatchObject([{ err: { type: 'TypeError', message: reason }, msg: `failed: ${message}` }])
+		}),
+	)
+})

@@ -143,6 +143,28 @@ describe.each(['dist/index.js', 'dist/index.cjs'])('browser bundle of %s', (entr
 		expect(calls[1]?.fields).not.toHaveProperty('callDepth')
 		expect(calls[2]?.fields).not.toHaveProperty('requestId')
 	})
+	it('keeps interleaved browser components and their fields independent', async () => {
+		const { createLogger, calls } = await loadInBrowser()
+		const rpc = createLogger({ name: 'rpc', level: 'info' })
+		const vm = createLogger({ name: 'vm', level: 'error' })
+		rpc.info({ chainId: 1 }, 'start')
+		vm.info('hidden')
+		vm.error({ code: 42 }, 'failed')
+		rpc.info('done')
+		expect(calls).toEqual([
+			{ method: 'info', fields: { name: 'rpc', chainId: 1 }, message: 'start' },
+			{ method: 'error', fields: { name: 'vm', code: 42 }, message: 'failed' },
+			{ method: 'info', fields: { name: 'rpc' }, message: 'done' },
+		])
+	})
+
+	it('exposes the documented browser limitation of child redaction', async () => {
+		const { createLogger, calls } = await loadInBrowser()
+		const rpc = createLogger({ name: 'rpc', level: 'info' })
+		const child = rpc.child({}, { redact: ['headers.authorization'] })
+		child.info({ headers: { authorization: 'synthetic' } }, 'request')
+		expect(calls).toMatchObject([{ fields: { name: 'rpc', headers: { authorization: 'synthetic' } } }])
+	})
 })
 
 it('redacts the credential in the README redaction example', () => {
@@ -159,4 +181,86 @@ it('redacts the credential in the README redaction example', () => {
 		headers: { authorization: '[Redacted]' },
 		msg: 'request received',
 	})
+})
+
+const runConsumer = (program: string) => {
+	const stdout = execFileSync(
+		process.execPath,
+		['--input-type=module', '--eval', `import { createLogger } from '@tevm/logger'\n${program}`],
+		{ encoding: 'utf8' },
+	)
+	expect(stdout.endsWith('\n')).toBe(true)
+	return stdout
+		.slice(0, -1)
+		.split('\n')
+		.map((line) => JSON.parse(line))
+}
+
+it('keeps mixed CommonJS and ESM consumers independent within one process', () => {
+	const records = runConsumer(`
+		import { createRequire } from 'node:module'
+		const legacy = createRequire(import.meta.url)('@tevm/logger')
+		const rpc = createLogger({ name: 'rpc', level: 'warn' })
+		const worker = legacy.createLogger({ name: 'worker', level: 'info' })
+		rpc.info('hidden')
+		worker.info('queued')
+		worker.level = 'fatal'
+		rpc.warn('busy')
+		worker.error('also hidden')
+	`)
+	expect(records).toMatchObject([
+		{ name: 'worker', level: 30, msg: 'queued' },
+		{ name: 'rpc', level: 40, msg: 'busy' },
+	])
+})
+
+it('round trips multiline component names and messages across a real stdout pipe', () => {
+	const name = 'node\r\n"λ"'
+	const message = 'line one\nline two\0\\'
+	const records = runConsumer(`
+		const logger = createLogger({ name: ${JSON.stringify(name)}, level: 'info' })
+		logger.info(${JSON.stringify(message)})
+		logger.warn('next')
+	`)
+	expect(records).toMatchObject([
+		{ name, msg: message },
+		{ name, msg: 'next' },
+	])
+})
+
+it('inherits a child BigInt serializer through a request logger', () => {
+	const records = runConsumer(`
+		const root = createLogger({ name: 'vm', level: 'info' })
+		const blocks = root.child({}, { serializers: { height: String } })
+		blocks.child({ id: 42 }).info({ height: 9007199254740993n })
+		root.info({ height: 1 })
+	`)
+	expect(records).toMatchObject([
+		{ name: 'vm', id: 42, height: '9007199254740993' },
+		{ name: 'vm', height: 1 },
+	])
+})
+
+it('limits inherited Node redaction to configured paths and preserves message text', () => {
+	const records = runConsumer(`
+		const root = createLogger({ name: 'rpc', level: 'info' })
+		const child = root.child({}, { redact: ['headers.authorization'] })
+		const fields = { headers: { authorization: 'example', method: 'GET' }, authorization: 'other' }
+		child.child({ id: 42 }).info(fields, 'example')
+		root.info(fields)
+	`)
+	expect(records).toMatchObject([
+		{ id: 42, headers: { authorization: '[Redacted]', method: 'GET' }, authorization: 'other', msg: 'example' },
+		{ headers: { authorization: 'example' } },
+	])
+})
+
+it('preserves a burst of ordered records larger than the stdout pipe on natural exit', () => {
+	const records = runConsumer(`
+		const logger = createLogger({ name: 'sync', level: 'info' })
+		const payload = 'x'.repeat(1024)
+		for (let index = 0; index < 256; index++) logger.info({ index, payload })
+	`)
+	expect(records.map(({ index }) => index)).toEqual(Array.from({ length: 256 }, (_, i) => i))
+	expect(records.every(({ payload }) => payload === 'x'.repeat(1024))).toBe(true)
 })

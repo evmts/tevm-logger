@@ -1,3 +1,5 @@
+import Std
+
 namespace LoggerModel
 
 def enabled (threshold severity : Fin 6) : Prop := threshold.val ≤ severity.val
@@ -32,5 +34,43 @@ theorem threshold_behavior_injective (a b : Fin 6)
   apply Fin.ext
   exact Nat.le_antisymm ((h b).mpr (Nat.le_refl b.val))
     ((h a).mp (Nat.le_refl a.val))
+
+/-- The severities lost in a threshold increase are exactly the half-open interval. -/
+theorem suppression_window (a b s : Fin 6) :
+    (enabled a s ∧ ¬ enabled b s) ↔ (a.val ≤ s.val ∧ s.val < b.val) := by
+  unfold enabled
+  omega
+
+/-- Two independent filters in series act as the stricter of the thresholds. -/
+theorem consecutive_filters (a b s : Fin 6) :
+    (enabled a s ∧ enabled b s) ↔ max a.val b.val ≤ s.val := by
+  unfold enabled
+  omega
+
+/-- The six-level model never suppresses fatal records. -/
+theorem fatal_survives (t : Fin 6) : enabled t 5 :=
+  Nat.le_of_lt_succ t.isLt
+
+theorem redact_idempotent (p : Payload) : redact (redact p) = redact p := rfl
+
+/-- Redaction collapses exactly the requests sharing an identifier. -/
+theorem redacted_equality (a b : Payload) :
+    redact a = redact b ↔ a.requestId = b.requestId :=
+  ⟨fun h => by simpa only [redact] using congrArg Payload.requestId h, secret_independent a b⟩
+
+/-- A visible record contains both the redacted fields and the formatted message.
+    The caller must keep the message argument independent of the token. -/
+def visible (t s : Fin 6) (p : Payload) (arg : String) : Option (Payload × String) :=
+  if enabled t s then some (redact p, message arg) else none
+
+theorem visible_secret_independent (t s : Fin 6) (a b : Payload) (arg : String)
+    (h : a.requestId = b.requestId) : visible t s a arg = visible t s b arg := by
+  simp only [visible, secret_independent a b h]
+
+theorem visible_message_distinct (t s : Fin 6) (p : Payload) (a b : String)
+    (emit : enabled t s) (different : a ≠ b) : visible t s p a ≠ visible t s p b := by
+  intro h
+  simp [visible, emit] at h
+  exact different (message_injective a b h)
 
 end LoggerModel
