@@ -6,6 +6,12 @@ instance (t s : Fin 6) : Decidable (enabled t s) := inferInstanceAs (Decidable (
 theorem raising_threshold (a b s : Fin 6) (h : a.val ≤ b.val) (emit : enabled b s) :
     enabled a s := Nat.le_trans h emit
 
+/-- Lowering the threshold and raising severity cannot suppress an emitted record. -/
+theorem enabled_monotone (t₁ t₂ s₁ s₂ : Fin 6)
+    (hThreshold : t₂.val ≤ t₁.val) (hSeverity : s₁.val ≤ s₂.val)
+    (emit : enabled t₁ s₁) : enabled t₂ s₂ :=
+  Nat.le_trans (raising_threshold t₂ t₁ s₁ hThreshold emit) hSeverity
+
 structure Payload where
   token : String
   requestId : Nat

@@ -83,6 +83,24 @@ test('the report rejects incorrect assets and unknown outcomes even when the amo
 	}
 })
 
+test('the report distinguishes duplicate and unknown withdrawals in an otherwise complete log', () => {
+	const lines = read('expected/settle.ndjson').trimEnd().split('\n')
+	const first = JSON.parse(lines[0]!)
+	for (const [withdrawalId, reason] of [
+		['wd-7001', 'expected 1 outcome in the log, found 2'],
+		['wd-9999', 'not in the ledger'],
+	] as const) {
+		const extra = JSON.stringify({ ...first, withdrawalId })
+		const path = 'out/extra-withdrawal.ndjson'
+		writeFileSync(`${cwd}/${path}`, [...lines, extra].join('\n'))
+		assert.deepEqual(run('reconcile.ts', path), {
+			status: 1,
+			stdout: '',
+			stderr: `LEDGER MISMATCH\n  ${withdrawalId}: ${reason}\n`,
+		})
+	}
+})
+
 for (const value of [null, [], 7, true, 'diagnostic']) {
 	for (const recover of [false, true]) {
 		test(`rejects a non-record line containing ${JSON.stringify(value)} (recover=${recover})`, () => {
