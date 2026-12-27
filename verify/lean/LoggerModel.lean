@@ -14,6 +14,26 @@ theorem enabled_monotone (t₁ t₂ s₁ s₂ : Fin 6)
     (emit : enabled t₁ s₁) : enabled t₂ s₂ :=
   Nat.le_trans (raising_threshold t₂ t₁ s₁ hThreshold emit) hSeverity
 
+/-- The path lists local settings from the queried node up toward the root. -/
+def resolve (root : Fin 6) : List (Option (Fin 6)) → Fin 6
+  | [] => root
+  | none :: ancestors => resolve root ancestors
+  | some level :: _ => level
+
+/-- With no local settings, every generation follows the current root. -/
+theorem inherit_root (root : Fin 6) (depth : Nat) :
+    resolve root (List.replicate depth none) = root := by
+  induction depth with
+  | zero => rfl
+  | succ _ ih => simpa [List.replicate_succ, resolve] using ih
+
+/-- The nearest override masks all older settings, even when they change. -/
+theorem nearest_override (root level : Fin 6) (depth : Nat) (older : List (Option (Fin 6))) :
+    resolve root (List.replicate depth none ++ some level :: older) = level := by
+  induction depth with
+  | zero => rfl
+  | succ _ ih => simpa [List.replicate_succ, resolve] using ih
+
 structure Payload where
   token : String
   requestId : Nat

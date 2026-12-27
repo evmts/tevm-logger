@@ -98,6 +98,25 @@ pnpm docs:build   # production build (also checks for dead links)
 The Docs workflow validates matching changes and uploads the built site artifact. Vercel's Git integration deploys
 `main` to [logger.tevm.sh](https://logger.tevm.sh) and posts preview deployments on pull requests.
 
+## Replay logger inheritance checks
+
+After `pnpm build`, run the same Lean oracle and Node comparison as the differential workflow.
+
+```sh
+(cd verify/lean && lake build)
+verify/lean/.lake/build/bin/oracle 1227 | node verify/differential.mjs
+```
+
+Lean proves that an unset path follows the current root and that the nearest override masks
+older settings at any depth. Alongside 8,192 static checks, the oracle generates 128 trees
+starting at seed 1227 by default. Each trace starts with a root, two children and one
+grandchild. After initialization and each of 15 edits, the runner compares all four
+reported thresholds and probes all six severities against Lean's emission decisions.
+That gives 49,152 probes. The existing `pnpm test:fuzz` suite separately varies tree shape.
+
+To replay a failing trace first, replace 1227 with the reported seed. The node indices
+are root (0), child (1), sibling (2) and grandchild of the root through child 1 (3).
+
 ## Verification and safety
 
 Cloudflare runs the checks below against the built Node package. The formal models cover the six standard thresholds, a child logger censoring one nested token field, and string substitution in `rpc %s`. The differential runner checks these contracts against the resolved Pino implementation.
