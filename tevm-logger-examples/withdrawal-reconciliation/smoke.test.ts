@@ -383,6 +383,26 @@ test('representable large integers never trigger recovery merely because they ar
 	assert.deepEqual(reconcile([...exact, ...lines].join('\n')), success)
 })
 
+test('recovery preserves both signs beyond the finite Number range', () => {
+	const largest = BigInt(Number.MAX_VALUE)
+	const overflow = 1n << 1024n
+	const text = [
+		`{"exact":[${largest},${-largest}]}`,
+		`{"fee":${overflow},"nested":{"fee":${-overflow}}}`,
+		...lines,
+	].join('\n')
+	const result = reconcile(text)
+	assert.equal(result.status, 1)
+	assert.equal(result.stdout, '')
+	assert.ok(result.stderr.startsWith(`INEXACT INTEGERS in ${input}: 2\n`))
+	assert.ok(result.stderr.includes(`in the log        ${overflow}\n    after JSON.parse  Infinity  (overflow)`))
+	assert.ok(result.stderr.includes(`in the log        ${-overflow}\n    after JSON.parse  -Infinity  (overflow)`))
+	assert.deepEqual(reconcile(text, '--recover'), {
+		...success,
+		stderr: `Recovered from the text of ${input}: 2 integers\n`,
+	})
+})
+
 test('ties on consecutive floating-point intervals round to even with exact signed deltas', () => {
 	const pairs = exponents.flatMap((n) => {
 		const base = 1n << n

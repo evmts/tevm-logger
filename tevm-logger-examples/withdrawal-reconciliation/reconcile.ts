@@ -52,6 +52,12 @@ const findBigints = (value: unknown, path: string[] = []): { field: string; writ
 	return Object.entries(value).flatMap(([key, child]) => findBigints(child, [...path, key]))
 }
 
+/** A bare integer can overflow to signed infinity before BigInt sees it. */
+const parsedInteger = (written: bigint) => {
+	const value = Number(written)
+	return Number.isFinite(value) ? BigInt(value) : value
+}
+
 /** Lists the integers that a plain JSON.parse would change. Round amounts such as 2 ETH survive it. */
 const findDrift = (records: LogRecord[]) =>
 	records.flatMap((record, index) =>
@@ -60,7 +66,7 @@ const findDrift = (records: LogRecord[]) =>
 				where: `line ${index + 1}  ${record.withdrawalId ?? '-'}  ${field}`,
 				field,
 				written,
-				parsed: BigInt(Number(written)),
+				parsed: parsedInteger(written),
 			}))
 			.filter(({ written, parsed }) => written !== parsed),
 	)
@@ -69,7 +75,7 @@ const describeDrift = (path: string, drift: ReturnType<typeof findDrift>) => {
 	const rows = drift.map(
 		({ where, written, parsed }) => `  ${where}
     in the log        ${written}
-    after JSON.parse  ${parsed}  (${parsed > written ? '+' : ''}${parsed - written})
+    after JSON.parse  ${parsed}  (${typeof parsed === 'number' ? 'overflow' : `${parsed > written ? '+' : ''}${parsed - written}`})
 `,
 	)
 	const fields = [...new Set(drift.map(({ field }) => field))].join(', ')
