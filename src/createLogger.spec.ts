@@ -186,6 +186,17 @@ describe('configuration and binding lifetime', () => {
 		expect(child.bindings()).toEqual({ name: 'rpc', request: { id: 1 } })
 	})
 
+	it('returns fresh bindings unaffected by mutation of an earlier result', () => {
+		const logger = createLogger({ name: 'rpc', level: 'info' }).child({ chainId: 1, request: { id: 1 } })
+		const returned = logger.bindings()
+		const { request } = returned
+		Object.assign(request, { id: 2 })
+		Object.assign(returned, { name: 'changed', chainId: 10, extra: true })
+
+		expect(returned).toEqual({ name: 'changed', chainId: 10, request: { id: 2 }, extra: true })
+		expect(logger.bindings()).toEqual({ name: 'rpc', chainId: 1, request: { id: 1 } })
+	})
+
 	it('keeps the component name when adding bindings after construction', () => {
 		const logger = createLogger({ name: 'rpc', level: 'info' })
 		logger.setBindings({ chainId: 1 })
