@@ -309,6 +309,18 @@ test('the exact logger serializes integer bindings inherited through separate ch
 	assert.deepEqual(worker.bindings(), { name: 'withdrawal-worker' })
 })
 
+test('the exact logger writes a zero amount as "0" and leaves decimal-string amounts unchanged', () => {
+	const worker = createExactLogger()
+	for (const [amount, expected] of [
+		[0n, '0'],
+		['0', '0'],
+		['00', '00'],
+		['9007199254740993', '9007199254740993'],
+	] as const) {
+		assert.deepEqual(worker.child({ amount }).bindings(), { name: 'withdrawal-worker', amount: expected })
+	}
+})
+
 test('integer serializers preserve non-BigInt values without coercing or mutating their inputs', () => {
 	const fields = Object.freeze({ amount: '000123', blockNumber: 12, gasUsed: null })
 	assert.deepEqual(createExactLogger().child(fields).bindings(), { name: 'withdrawal-worker', ...fields })
