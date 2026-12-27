@@ -7,7 +7,7 @@ The inventory covers the shipped source. Pino implements serialization. Lean and
 | `src/index.ts` | `58da4077941cb4900a0706450ce796305f74239e9991f4835ea6a305e8da492b` | [ARG] Public exports only. Review new exports for runtime boundaries. |
 | `src/LogOptions.ts` | `9e8a2724aa631f9eb997520baf04d14c569851a805b97c59405955574674ab64` | [FV] Six severity names define the model domain. Options contain the name and initial threshold. |
 | `src/Logger.ts` | `a8c0dabf870234985b59af82defc3ed7a1377088cc63c346cf81ed23cf5922ab` | [ARG] The returned Pino type exposes child bindings, mutable thresholds and serializers. Callers control these capabilities. |
-| `src/createLogger.js` | `3b63f606e69f98b0585f7fe518d4104fb7d617a11a5b8f85f96ba4446cb3a709` | [FUZZ] [TEST] Constructs one Pino instance and forwards name and threshold. Pino owns stdout, formatting and binding state. Redaction requires explicit configuration on a child. The differential checks input and parent preservation. |
+| `src/createLogger.js` | `3d15ec19d06258cb9a5c98b5cb00ef57267dce6f0a604826e7ee4d2670ace801` | [FUZZ] [TEST] Rejects missing thresholds, creates one Pino instance at the requested level and binds the component name for both Node and browser records. Pino owns stdout, formatting and binding state. Redaction requires explicit configuration on a child. The differential checks input and parent preservation. |
 
 ## Evidence
 

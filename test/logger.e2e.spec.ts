@@ -111,6 +111,13 @@ describe.each(['dist/index.js', 'dist/index.cjs'])('browser bundle of %s', (entr
 		expect(() => createLogger({ name: 'tevm-web', level: 'verbose' as never })).toThrow('verbose')
 	})
 
+	it('rejects falsy levels instead of defaulting to info', async () => {
+		const { createLogger } = await loadInBrowser()
+		for (const level of [undefined, null, '', false, 0]) {
+			expect(() => createLogger({ name: 'tevm-web', level: level as never })).toThrow(/level/)
+		}
+	})
+
 	it('keeps child context and runtime level changes local to the child', async () => {
 		const { createLogger, calls } = await loadInBrowser()
 		const root = createLogger({ name: 'tevm-web', level: 'info' })
@@ -125,9 +132,13 @@ describe.each(['dist/index.js', 'dist/index.cjs'])('browser bundle of %s', (entr
 		root.info('ready')
 
 		expect(calls).toMatchObject([
-			{ method: 'debug', fields: { requestId: 'abc', callDepth: 1, method: 'eth_call' }, message: 'executing' },
-			{ method: 'info', fields: { requestId: 'abc' }, message: 'served' },
-			{ method: 'info', message: 'ready' },
+			{
+				method: 'debug',
+				fields: { name: 'tevm-web', requestId: 'abc', callDepth: 1, method: 'eth_call' },
+				message: 'executing',
+			},
+			{ method: 'info', fields: { name: 'tevm-web', requestId: 'abc' }, message: 'served' },
+			{ method: 'info', fields: { name: 'tevm-web' }, message: 'ready' },
 		])
 		expect(calls[1]?.fields).not.toHaveProperty('callDepth')
 		expect(calls[2]?.fields).not.toHaveProperty('requestId')

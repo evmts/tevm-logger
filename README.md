@@ -32,6 +32,9 @@ const logger = createLogger({
 logger.info('TEVM is ready')
 ```
 
+The browser console and Node.js stdout both include `name` on records from this logger and its children.
+Always supply `level`. If your browser app relied on the previous default, pass `level: 'info'` explicitly.
+
 The available levels are `fatal`, `error`, `warn`, `info`, `debug`, and `trace`.
 
 ### Redacting fields

@@ -12,7 +12,7 @@ import { pino } from 'pino'
  *
  * @param {import('./LogOptions.js').LogOptions} options - Logger name and minimum level.
  * @returns {import('./Logger.js').Logger} A configured pino logger.
- * @throws {Error} If pino rejects the supplied level.
+ * @throws {Error} If the level is missing or pino rejects it.
  * @example
  * ```typescript
  * import { createLogger } from '@tevm/logger'
@@ -40,10 +40,10 @@ import { pino } from 'pino'
  * requestLogger.debug({ method: 'eth_call' }, 'handling request')
  * ```
  */
-export const createLogger = (options) => {
-	const pinoLogger = pino({
-		name: options.name,
-		level: options.level,
-	})
-	return pinoLogger
+export const createLogger = ({ name, level }) => {
+	if (!level) throw new Error('A log level is required')
+	const logger = pino({ level })
+	// Pino's browser entry ignores the constructor's name option. Both runtimes inherit bindings.
+	logger.setBindings({ name })
+	return logger
 }

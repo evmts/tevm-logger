@@ -33,7 +33,7 @@ A configured pino logger.
 
 ## Throws
 
-If pino rejects the supplied level.
+If the level is missing or pino rejects it.
 
 ## Examples
 

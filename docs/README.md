@@ -36,11 +36,37 @@ const logger = createLogger({
 logger.info('TEVM is ready')
 ```
 
+The browser console and Node.js stdout both include `name` on records from this logger and its children.
+Always supply `level`. If your browser app relied on the previous default, pass `level: 'info'` explicitly.
+
 The available levels are `fatal`, `error`, `warn`, `info`, `debug`, and `trace`.
+
+### Redacting fields
+
+`createLogger` reads only `name` and `level`. TypeScript rejects a `redact` option there, and plain JavaScript ignores
+it. In Node.js, configure redaction on a child logger. In a browser, remove sensitive fields before logging them.
+The browser logger ignores child redaction options.
+
+```ts
+import { createLogger } from '@tevm/logger'
+
+const logger = createLogger({ name: 'rpc-proxy', level: 'info' }).child({}, { redact: ['headers.authorization'] })
+
+logger.info({ method: 'eth_call', headers: { authorization: 'example-token' } }, 'request received')
+// {"level":30,...,"name":"rpc-proxy","method":"eth_call","headers":{"authorization":"[Redacted]"},"msg":"request received"}
+```
+
+Use this child or its descendants for every request. The parent logger still prints the original fields.
+Redaction only covers the listed field paths. Keep sensitive values out of the message string.
+
+### Logging large integers
+
+The [BigInt example](https://github.com/evmts/tevm-logger/tree/main/tevm-logger-examples) shows how child serializers
+preserve integer values when another JavaScript program parses your logs. It runs offline with synthetic data.
 
 ## Development
 
-Use Node 26.15.1 and pnpm 12.30.1:
+Use Node 26 and pnpm 12:
 
 ```sh
 pnpm install
@@ -56,6 +82,15 @@ pnpm bench
 The end-to-end suite uses the built ESM and CommonJS entry points. Benchmarks report throughput for
 construction, filtering, and child bindings without enforcing machine-dependent thresholds.
 
+`pnpm test:tevm-cli` runs the real `tevm serve` binary against both its locked logger and this checkout, offline. It
+needs both packages built and a [tevm-cli](https://github.com/evmts/tevm-cli) checkout. Without `TEVM_CLI_DIR` the CLI
+cases are reported as skipped:
+
+```sh
+pnpm build
+TEVM_CLI_DIR=../tevm-cli/packages/tevm-cli pnpm test:tevm-cli
+```
+
 Package API documentation lives at [logger.tevm.sh](https://logger.tevm.sh). The site source is in
 [`site/`](https://github.com/evmts/tevm-logger/tree/main/site) (built with [vocs](https://vocs.dev)):
 
@@ -64,9 +99,23 @@ pnpm docs:dev     # local dev server
 pnpm docs:build   # production build (also checks for dead links)
 ```
 
-The Docs workflow always validates matching changes. To enable production deployment, set the repository
-variable `DOCS_DEPLOY_ENABLED` to `true` and configure `VERCEL_TOKEN`, `VERCEL_ORG_ID`, and
-`VERCEL_PROJECT_ID` in the GitHub `docs` environment.
+The Docs workflow validates matching changes and uploads the built site artifact. Vercel's Git integration deploys
+`main` to [logger.tevm.sh](https://logger.tevm.sh) and posts preview deployments on pull requests.
+
+## Verification and safety
+
+Cloudflare runs the checks below against the built Node package. The formal models cover the six standard thresholds, a child logger censoring one nested token field, and string substitution in `rpc %s`. The differential runner checks these contracts against the resolved Pino implementation.
+
+| Gate | Observed result |
+| --- | --- |
+| Unit and package tests | 11 unit tests passed with 100% line coverage of `createLogger.js`. Both ESM and CommonJS stdout tests passed. |
+| Property tests | 4 properties passed, including nested redaction with independently changing child and parent thresholds. |
+| Lean and differential oracle | Lean 4.35.0 built the oracle. All 8,192 generated records or suppression decisions matched. |
+| SMT and drift | Z3 found a witness and excluded a counterexample for each of 3 models. All 3 source pins matched and a mutation was rejected. |
+| Safety audit | All 4 shipped source files matched the reviewed inventory in [SAFETY.md](https://github.com/evmts/tevm-logger/blob/main/SAFETY.md). |
+| Benchmarks | All 3 Vitest workloads ran. The 2 interleaved workloads passed record parity against direct Pino, comparing timestamp types and all other field values. |
+
+In Cloudflare run `287b47ea9ed825ea73823689` on Node 24.23.0, median time per operation including JSON capture was 22,811.32 ns with a fresh logger and 1,027.60 ns with a reused logger. Each operation issues a suppressed debug call and an emitted info call. Run `node bench/parity.mjs` after building for median, p95, p99 and IQR across batches.
 
 ## Releases
 
@@ -77,7 +126,7 @@ pnpm changeset
 ```
 
 Merges to `main` update a release pull request. Merging that release pull request publishes the package to npm through
-GitHub Actions with npm provenance. The publish workflow requires an authorized `NPM_TOKEN` secret.
+GitHub Actions with provenance once npm trusted publishing is configured for `evmts/tevm-logger` and `release.yml`.
 
 ## License
 

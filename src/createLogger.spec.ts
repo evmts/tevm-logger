@@ -50,7 +50,7 @@ describe(createLogger.name, () => {
 		expect(() => createLogger({ name: 'invalid-level', level: 'verbose' as never })).toThrow(Error)
 	})
 
-	it.each([undefined, null, ''])('rejects a missing level (%j) instead of choosing a default', (level) => {
+	it.each([undefined, null, '', false, 0])('rejects a falsy level (%j) instead of choosing a default', (level) => {
 		expect(() => createLogger({ name: 'missing-level', level: level as never })).toThrow(/level/)
 	})
 
