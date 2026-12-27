@@ -50,8 +50,11 @@ describe(createLogger.name, () => {
 		expect(() => createLogger({ name: 'invalid-level', level: 'verbose' as never })).toThrow(Error)
 	})
 
-	it.each([undefined, null, '', false, 0])('rejects a falsy level (%j) instead of choosing a default', (level) => {
-		expect(() => createLogger({ name: 'missing-level', level: level as never })).toThrow(/level/)
+	it.each([undefined, null, '', false, 0])('rejects a falsy level (%j) without writing to stdout', (level) => {
+		const lines = captureStdout(() => {
+			expect(() => createLogger({ name: 'rpc', level: level as never })).toThrow('A log level is required')
+		})
+		expect(lines).toEqual([])
 	})
 
 	it('writes one JSON line to stdout with exactly the documented fields', () => {
@@ -113,23 +116,27 @@ describe(createLogger.name, () => {
 	})
 })
 
-it('isolates child level changes from its parent and sibling', () => {
-	const root = createLogger({ name: 'child-threshold', level: 'warn' })
-	const child = root.child({ requestId: 'req-1' })
-	const sibling = root.child({ requestId: 'req-2' })
-
-	child.level = 'trace'
-
-	expect(child.level).toBe('trace')
-	expect(child.isLevelEnabled('trace')).toBe(true)
-	for (const logger of [root, sibling]) {
-		expect(logger.level).toBe('warn')
-		expect(logger.isLevelEnabled('info')).toBe(false)
-		expect(logger.isLevelEnabled('warn')).toBe(true)
-	}
-})
-
 describe('configuration and binding lifetime', () => {
+	it('isolates child level changes from its parent and sibling', () => {
+		const root = createLogger({ name: 'child-threshold', level: 'warn' })
+		const child = root.child({ requestId: 'req-1' })
+		const sibling = root.child({ requestId: 'req-2' })
+
+		child.level = 'trace'
+
+		expect(child.level).toBe('trace')
+		expect(child.isLevelEnabled('trace')).toBe(true)
+		for (const logger of [root, sibling]) {
+			expect(logger.level).toBe('warn')
+			expect(logger.isLevelEnabled('info')).toBe(false)
+			expect(logger.isLevelEnabled('warn')).toBe(true)
+		}
+
+		root.level = 'error'
+		expect(sibling.level).toBe('error')
+		expect(child.level).toBe('trace')
+	})
+
 	it('takes a snapshot of reusable options at construction', () => {
 		const options: { level: Level; name: string } = { level: 'info', name: 'rpc' }
 		const first = createLogger(options)
@@ -151,13 +158,6 @@ describe('configuration and binding lifetime', () => {
 			},
 		}
 		expect(createLogger(options).bindings()).toEqual({ name: 'rpc' })
-	})
-
-	it('rejects a missing level before touching stdout', () => {
-		const lines = captureStdout(() => {
-			expect(() => createLogger({ name: 'rpc', level: undefined as never })).toThrow('A log level is required')
-		})
-		expect(lines).toEqual([])
 	})
 
 	it('preserves the active threshold after a failed runtime update', () => {
@@ -243,6 +243,23 @@ describe('record serialization', () => {
 			createLogger({ name: 'rpc', level: 'info' }).info({ request }, 'received')
 		})
 		expect(JSON.parse(String(line))).toMatchObject({ request: { id: 1, self: '[Circular]' }, msg: 'received' })
+	})
+
+	it('propagates a serializer failure without a partial record and can log the next request', () => {
+		const failure = new Error('invalid transaction')
+		const serialize = vi
+			.fn((tx: { id: number }) => tx.id)
+			.mockImplementationOnce(() => {
+				throw failure
+			})
+		const lines = captureStdout(() => {
+			const logger = createLogger({ name: 'rpc', level: 'info' }).child({}, { serializers: { tx: serialize } })
+			expect(() => logger.info({ tx: { id: 1 } }, 'first')).toThrow(failure)
+			logger.info({ tx: { id: 2 } }, 'second')
+		})
+
+		expect(lines).toHaveLength(1)
+		expect(JSON.parse(String(lines[0]))).toMatchObject({ name: 'rpc', tx: 2, msg: 'second' })
 	})
 
 	it('applies a child serializer exactly once without replacing the original field', () => {
