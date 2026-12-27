@@ -20,11 +20,14 @@ type ParseWithSource = (
 
 /** JSON.parse, except that integers outside the safe range come back as BigInt with every digit intact. */
 const parseExact = (line: string) =>
-	(JSON.parse as ParseWithSource)(line, (_key, value, { source }) =>
-		typeof value === 'number' && !Number.isSafeInteger(value) && source && /^-?\d+$/.test(source)
-			? BigInt(source)
-			: value,
-	)
+	(JSON.parse as ParseWithSource)(line, (key, value, { source }) => {
+		if (typeof value !== 'number') return value
+		if (!source || !/^-?\d+$/.test(source)) {
+			// Compare fractional and exponent amounts as written, never as a rounded Number.
+			return key === 'amount' ? source : value
+		}
+		return Number.isSafeInteger(value) ? value : BigInt(source)
+	})
 
 const readLog = (path: string) =>
 	readFileSync(path, 'utf8')
@@ -93,6 +96,8 @@ const compareWithLedger = (outcomes: LogRecord[]) => {
 			if (!record.status || !['settled', 'reverted', 'failed'].includes(record.status)) {
 				return [`${id}: invalid status ${record.status}`]
 			}
+			const type = typeof record.amount
+			if (type !== 'string' && type !== 'number' && type !== 'bigint') return [`${id}: invalid amount`]
 			return String(record.amount) === amount ? [] : [`${id}: log says ${record.amount}, ledger says ${amount}`]
 		}),
 	]

@@ -88,6 +88,8 @@ node reconcile.ts --recover out/raw.ndjson
 
 This prints the same report as the exact log and exits with status 0. It works only on the original file. If another JavaScript tool has already parsed and rewritten the log, the digits are gone and the command ends with `LEDGER MISMATCH`.
 
+Amounts must be decimal strings matching the ledger or bare JSON integers. Both modes reject arrays, fractional notation and exponent notation, even when parsing would round the value to the ledger amount.
+
 Then fix the writer so that the next log doesn't need recovery.
 
 ### Use this in your own code

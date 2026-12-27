@@ -233,6 +233,23 @@ test('reverted and failed outcomes must still match ledger amounts', () => {
 	)
 })
 
+for (const recover of [false, true]) {
+	test(`amounts must be integer tokens or decimal strings (recover=${recover})`, () => {
+		const { id, amount } = ledger[0]!
+		const check = (token: string) => {
+			const text = lines.join('\n').replace(`"amount":"${amount}"`, `"amount":${token}`)
+			return reconcile(text, ...(recover ? ['--recover'] : []))
+		}
+		assert.deepEqual(check(amount), success)
+		for (const token of ['2000000000000000001e0', '2000000000000000000.1', '2e18']) {
+			assert.deepEqual(check(token), mismatch(`${id}: log says ${token}, ledger says ${amount}`))
+		}
+		for (const token of [`["${amount}"]`, 'null', '{}', 'true']) {
+			assert.deepEqual(check(token), mismatch(`${id}: invalid amount`))
+		}
+	})
+}
+
 test('recovery does not repair a raw log that has already been parsed and rewritten', () => {
 	const worker = run('settle.ts', '--raw-bigints')
 	assert.equal(worker.status, 0)
