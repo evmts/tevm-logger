@@ -1,7 +1,8 @@
 'use client'
 
-import { useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { type LogLevel, type LogLine, LogLineRow } from './LogStream'
+import { followOutput, pausedOutput } from './logScroll'
 
 const LEVELS: LogLevel[] = ['trace', 'debug', 'info', 'warn', 'error', 'fatal']
 
@@ -35,6 +36,13 @@ export function LogPlayground() {
 	const [minLevel, setMinLevel] = useState<LogLevel>('trace')
 	const [feedback, setFeedback] = useState('')
 	const [lines, setLines] = useState<LogLine[]>([])
+	const [paused, setPaused] = useState<LogLine[] | null>(null)
+	const output = useRef<HTMLDivElement>(null)
+	const visible = paused ?? lines
+
+	useLayoutEffect(() => {
+		if (output.current) followOutput(output.current, paused)
+	}, [lines, paused])
 
 	const emit = (l: LogLevel = level, m: string = msg) => {
 		if (LEVEL_RANK[l] < LEVEL_RANK[minLevel]) {
@@ -89,6 +97,7 @@ export function LogPlayground() {
 					type="button"
 					className="tevm-button"
 					onClick={() => {
+						setPaused(null)
 						setLines([])
 						setFeedback('')
 					}}
@@ -123,16 +132,36 @@ export function LogPlayground() {
 						createLogger({'{'} name: {JSON.stringify(name)}, level: {JSON.stringify(minLevel)} {'}'})
 					</span>
 				</div>
-				<div className="tevm-terminal-body">
-					{lines.length === 0 ? (
+				<div
+					className="tevm-terminal-body"
+					ref={output}
+					role="region"
+					aria-label="Log output"
+					tabIndex={0}
+					onScroll={(event) => setPaused(pausedOutput(event.currentTarget, visible))}
+				>
+					{visible.length === 0 ? (
 						<span style={{ color: '#98a2b3' }}>
 							{'// Nothing logged yet — emit a log above. Logs below the logger level are silently dropped.'}
 						</span>
 					) : (
-						lines.map((line) => <LogLineRow key={line.time + line.msg} line={line} />)
+						visible.map((line) => <LogLineRow key={line.time + line.msg} line={line} />)
 					)}
 				</div>
 			</div>
+			{paused && (
+				<button
+					type="button"
+					className="tevm-button"
+					style={{ justifySelf: 'end' }}
+					onClick={() => {
+						setPaused(null)
+						output.current?.focus({ preventScroll: true })
+					}}
+				>
+					Jump to latest
+				</button>
+			)}
 		</div>
 	)
 }
