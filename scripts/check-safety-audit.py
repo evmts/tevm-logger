@@ -2,10 +2,26 @@ import hashlib
 import re
 from pathlib import Path
 
-actual = {str(p): hashlib.sha256(p.read_bytes()).hexdigest()
-          for p in Path("src").rglob("*") if p.is_file() and not p.name.endswith(".spec.ts")}
-rows = re.findall(r"^\| `(src/[^`]+)` \| `([0-9a-f]{64})` \| \[(?:FV|FUZZ|TEST|ARG)\]",
-                  Path("SAFETY.md").read_text(), re.M)
-if len(rows) != len(actual) or dict(rows) != actual or not actual:
-    raise SystemExit("Review shipped source and update SAFETY.md")
+root = Path(__file__).resolve().parents[1]
+actual = {p.relative_to(root).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest()
+          for p in (root / "src").rglob("*") if p.is_file() and not p.name.endswith(".spec.ts")}
+row = re.compile(r"\| `([^`]+)` \| `([0-9a-f]{64})` \| \[(?:FV|TEST|FUZZ|ARG)\] (.+) \|")
+rows = {}
+for number, line in enumerate((root / "SAFETY.md").read_text().splitlines(), 1):
+    if not re.match(r"\s*\|\s*`src/", line):
+        continue
+    match = row.fullmatch(line.strip())
+    if not match or not match[3].strip():
+        raise SystemExit(f"SAFETY.md:{number}: invalid digest, tier or evidence: {line}")
+    path, digest, _ = match.groups()
+    if path in rows:
+        raise SystemExit(f"SAFETY.md:{number}: duplicate review for {path}")
+    rows[path] = digest
+if not actual:
+    raise SystemExit("No production sources found")
+drift = [f"{path}: " + ("missing review" if path not in rows else
+                        "obsolete review" if path not in actual else "digest changed")
+         for path in sorted(actual.keys() | rows.keys()) if actual.get(path) != rows.get(path)]
+if drift:
+    raise SystemExit("\n".join(drift))
 print(f"{len(rows)} audited source entries, zero drift")
