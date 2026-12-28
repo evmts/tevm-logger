@@ -26,7 +26,7 @@ import { createLogger } from '@tevm/logger'
 
 | Property | Type                                                                | Description                                                        |
 | -------- | ------------------------------------------------------------------- | ------------------------------------------------------------------ |
-| `name`   | `string`                                                             | Added as a `name` field to every record in Node. Ignored by pino's [browser build](/guides/pretty-printing#browser-bundles). |
+| `name`   | `string`                                                             | Added as a `name` field to every record, in Node and in the browser. |
 | `level`  | `'fatal' \| 'error' \| 'warn' \| 'info' \| 'debug' \| 'trace'`       | Minimum severity to emit. Anything less severe is dropped.         |
 
 Both properties are required.

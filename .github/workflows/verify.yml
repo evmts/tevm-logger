@@ -10,4 +10,5 @@ jobs:
       - run: sudo apt-get update && sudo apt-get install -y elan z3
       - run: cd verify/lean && lake build
       - run: python3 verify/smt/run_smt_suite.py && bash scripts/check-pins.sh
+      - run: python3 scripts/test-safety-audit.py
       - run: python3 scripts/check-safety-audit.py
