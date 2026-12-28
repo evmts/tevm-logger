@@ -1,0 +1,6 @@
+{
+  "README.md": [
+    "src/createLogger.spec.ts",
+    "src/process.spec.ts"
+  ]
+}

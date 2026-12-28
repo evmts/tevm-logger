@@ -154,3 +154,15 @@ GitHub Actions with provenance once npm trusted publishing is configured for `ev
 ## License
 
 [MIT](./LICENSE)
+
+## Tested behavior
+
+At `info`, messages at `debug` and `trace` are filtered out. Child loggers inherit the level and can add their own fields. The [logger tests](src/createLogger.spec.ts) check the records written to stdout. The [process test](src/process.spec.ts) checks that Unicode records stay in order when output is slow.
+
+Run the linked tests from the repository root after installing dependencies.
+
+```sh
+./node_modules/.bin/vitest run --maxWorkers=1 src/createLogger.spec.ts src/process.spec.ts
+```
+
+If you change a linked test, update this page in the same change. [How Smithers checks the links](https://github.com/smithersai/action/blob/2c1ef951d3fdb397325333f7c3a26429e5a315af/docs/impact.md)
