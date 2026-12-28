@@ -137,6 +137,7 @@ export function LogPlayground() {
 					ref={output}
 					role="region"
 					aria-label="Log output"
+					// biome-ignore lint/a11y/noNoninteractiveTabindex: a scrollable region must be reachable by keyboard
 					tabIndex={0}
 					onScroll={(event) => setPaused(pausedOutput(event.currentTarget, visible))}
 				>
