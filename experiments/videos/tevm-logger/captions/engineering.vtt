@@ -1,0 +1,101 @@
+WEBVTT
+
+1
+00:00:00.000 --> 00:00:03.000
+This is one real log call.
+
+2
+00:00:03.000 --> 00:00:06.833
+It ends as one line of JSON. Here are the main steps.
+
+3
+00:00:06.833 --> 00:00:10.958
+The package's own runtime code is one seven-line function.
+
+4
+00:00:10.958 --> 00:00:13.958
+It hands a name and a level to Pino.
+
+5
+00:00:13.958 --> 00:00:17.083
+Then it returns Pino's logger, unwrapped.
+
+6
+00:00:17.083 --> 00:00:20.708
+At creation, Pino gives each level its own method.
+
+7
+00:00:20.708 --> 00:00:24.292
+Levels under the threshold get an empty function.
+
+8
+00:00:24.292 --> 00:00:27.292
+Filtering is settled before you log.
+
+9
+00:00:27.292 --> 00:00:31.875
+The parent holds the methods, the stream and ready-made JSON text.
+
+10
+00:00:31.875 --> 00:00:36.125
+The child inherits all that and adds its own requestId text.
+
+11
+00:00:36.125 --> 00:00:39.125
+The parent is left unchanged.
+
+12
+00:00:39.125 --> 00:00:43.583
+Now the call. LOG separates the object and fills in the message.
+
+13
+00:00:43.583 --> 00:00:46.625
+write stamps the time and asks for JSON.
+
+14
+00:00:46.625 --> 00:00:51.208
+_asJson joins level, time, bound text, your field and the message.
+
+15
+00:00:51.208 --> 00:00:54.208
+Then the finished line goes to stdout.
+
+16
+00:00:54.208 --> 00:00:57.458
+We ran every level against every threshold.
+
+17
+00:00:57.458 --> 00:01:00.458
+At info, trace and debug write nothing.
+
+18
+00:01:00.458 --> 00:01:05.000
+Skipped calls cost a few nanoseconds. Written ones cost far more.
+
+19
+00:01:05.000 --> 00:01:08.292
+Building a new logger is the expensive step.
+
+20
+00:01:08.292 --> 00:01:12.042
+So reuse the logger, and make one child per request.
+
+21
+00:01:12.042 --> 00:01:16.500
+A property test checks that child fields never reach the parent.
+
+22
+00:01:16.500 --> 00:01:19.750
+The upstream tests passed when we ran them.
+
+23
+00:01:19.750 --> 00:01:24.083
+The formal models are reported by the project, not rerun here.
+
+24
+00:01:24.083 --> 00:01:27.250
+Wrong name or level? Start in tevm-logger.
+
+25
+00:01:27.250 --> 00:01:30.250
+Wrong JSON or output? Start in Pino.

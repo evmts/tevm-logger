@@ -1,0 +1,229 @@
+{
+	"retrieved": "2026-12-25",
+	"tags": {
+		"next": "1.0.0-next.42",
+		"latest": "1.0.0-next.148",
+		"rc": "1.0.0-rc.151"
+	},
+	"versions": [
+		{
+			"v": "1.0.0-next.42",
+			"date": "2024-05-11",
+			"pino": "^8.20.0"
+		},
+		{
+			"v": "1.1.0-next.47",
+			"date": "2024-05-13",
+			"pino": "^8.20.0"
+		},
+		{
+			"v": "1.1.0-next.52",
+			"date": "2024-05-16",
+			"pino": "^8.20.0"
+		},
+		{
+			"v": "1.1.0-next.60",
+			"date": "2024-05-24",
+			"pino": "^8.20.0"
+		},
+		{
+			"v": "1.1.0-next.69",
+			"date": "2024-06-04",
+			"pino": "^8.20.0"
+		},
+		{
+			"v": "1.1.0-next.72",
+			"date": "2024-06-09",
+			"pino": "^9.1.0"
+		},
+		{
+			"v": "1.1.0-next.74",
+			"date": "2024-06-12",
+			"pino": "^9.1.0"
+		},
+		{
+			"v": "1.1.0-next.77",
+			"date": "2024-06-14",
+			"pino": "^9.1.0"
+		},
+		{
+			"v": "2.0.0-next.79",
+			"date": "2024-06-18",
+			"pino": "^9.2.0"
+		},
+		{
+			"v": "2.0.0-next.80",
+			"date": "2024-06-19",
+			"pino": "^9.2.0"
+		},
+		{
+			"v": "2.0.0-next.86",
+			"date": "2024-06-26",
+			"pino": "^9.2.0"
+		},
+		{
+			"v": "1.0.0-next.86",
+			"date": "2024-07-02",
+			"pino": "^9.2.0"
+		},
+		{
+			"v": "1.1.0-next.96",
+			"date": "2024-07-10",
+			"pino": "^9.2.0"
+		},
+		{
+			"v": "1.1.0-next.100",
+			"date": "2024-07-17",
+			"pino": "^9.2.0"
+		},
+		{
+			"v": "0.0.0-next.100",
+			"date": "2024-08-27",
+			"pino": "^9.2.0"
+		},
+		{
+			"v": "1.0.0-next.109",
+			"date": "2024-09-01",
+			"pino": "^9.3.2"
+		},
+		{
+			"v": "1.0.0-next.117",
+			"date": "2024-09-23",
+			"pino": "^9.3.2"
+		},
+		{
+			"v": "1.0.0-next.118",
+			"date": "2024-09-27",
+			"pino": "^9.4.0"
+		},
+		{
+			"v": "1.0.0-next.128",
+			"date": "2025-03-08",
+			"pino": "^9.6.0"
+		},
+		{
+			"v": "1.0.0-next.131",
+			"date": "2025-03-12",
+			"pino": "^9.6.0"
+		},
+		{
+			"v": "1.0.0-next.132",
+			"date": "2025-03-17",
+			"pino": "^9.6.0"
+		},
+		{
+			"v": "1.0.0-next.142",
+			"date": "2025-04-20",
+			"pino": "^9.6.0"
+		},
+		{
+			"v": "1.0.0-next.146",
+			"date": "2025-05-28",
+			"pino": "^9.7.0"
+		},
+		{
+			"v": "1.0.0-next.148",
+			"date": "2025-10-04",
+			"pino": "^9.12.0"
+		},
+		{
+			"v": "1.0.0-rc.151",
+			"date": "2026-05-22",
+			"pino": "^10.3.1"
+		}
+	],
+	"declares": {
+		"@tevm/node": {
+			"version": "1.0.0-next.148",
+			"logger": "^1.0.0-next.148"
+		},
+		"@tevm/common": {
+			"version": "1.0.0-next.148",
+			"logger": "^1.0.0-next.148"
+		},
+		"@tevm/blockchain": {
+			"version": "1.0.0-next.148",
+			"logger": "^1.0.0-next.148"
+		},
+		"@tevm/evm": {
+			"version": "1.0.0-next.148",
+			"logger": "^1.0.0-next.148"
+		},
+		"@tevm/state": {
+			"version": "1.0.0-next.148",
+			"logger": "^1.0.0-next.148"
+		},
+		"@tevm/compiler": {
+			"version": "1.0.0-next.148",
+			"logger": null
+		}
+	},
+	"downloads": {
+		"@tevm/logger": {
+			"monthly": 16891,
+			"weekly": 1119,
+			"dependents": 6,
+			"updated": "2026-12-23"
+		},
+		"@tevm/node": {
+			"monthly": 16390,
+			"weekly": 983,
+			"dependents": 8,
+			"updated": "2026-12-23"
+		},
+		"@tevm/common": {
+			"monthly": 18733,
+			"weekly": 1132,
+			"dependents": 13,
+			"updated": "2026-12-23"
+		},
+		"@tevm/blockchain": {
+			"monthly": 16559,
+			"weekly": 1068,
+			"dependents": 8,
+			"updated": "2026-12-23"
+		},
+		"@tevm/evm": {
+			"monthly": 16723,
+			"weekly": 967,
+			"dependents": 8,
+			"updated": "2026-12-23"
+		},
+		"@tevm/state": {
+			"monthly": 18436,
+			"weekly": 1136,
+			"dependents": 9,
+			"updated": "2026-12-23"
+		},
+		"pino": {
+			"monthly": 370011216,
+			"weekly": 87091780,
+			"dependents": 13502,
+			"updated": "2026-12-24"
+		},
+		"consola": {
+			"monthly": 288822135,
+			"weekly": 65958138,
+			"dependents": 4767,
+			"updated": "2026-12-24"
+		},
+		"winston": {
+			"monthly": 168380990,
+			"weekly": 39472513,
+			"dependents": 27544,
+			"updated": "2026-12-24"
+		},
+		"loglevel": {
+			"monthly": 154791054,
+			"weekly": 34981120,
+			"dependents": 2636,
+			"updated": "2026-12-24"
+		},
+		"bunyan": {
+			"monthly": 26548229,
+			"weekly": 6394461,
+			"dependents": 5126,
+			"updated": "2026-12-24"
+		}
+	}
+}

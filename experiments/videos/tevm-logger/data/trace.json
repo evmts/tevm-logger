@@ -1,0 +1,36 @@
+{
+	"record": {
+		"level": 30,
+		"time": 1798178394093,
+		"pid": 19957,
+		"hostname": "vm",
+		"name": "rpc",
+		"requestId": "abc",
+		"method": "eth_call",
+		"msg": "handling request"
+	},
+	"serializeStack": [
+		"stringify (pino/lib/tools.js:377)",
+		"Pino._asJson (pino/lib/tools.js:194)",
+		"Pino.asJson (pino/lib/tools.js:125)",
+		"Pino.write (pino/lib/proto.js:233)",
+		"Pino.LOG [as info] (pino/lib/tools.js:69)"
+	],
+	"writeStack": ["Pino.write (pino/lib/proto.js:243)", "Pino.LOG [as info] (pino/lib/tools.js:69)"],
+	"childProto": true,
+	"debugIsNoop": "noop",
+	"infoFn": "LOG",
+	"keyOrder": ["level", "time", "pid", "hostname", "name", "requestId", "method", "msg"],
+	"bytes": 138,
+	"matrix": [
+		[1, 1, 1, 1, 1, 1],
+		[0, 1, 1, 1, 1, 1],
+		[0, 0, 1, 1, 1, 1],
+		[0, 0, 0, 1, 1, 1],
+		[0, 0, 0, 0, 1, 1],
+		[0, 0, 0, 0, 0, 1]
+	],
+	"invalidLevel": "default level:verbose must be included in custom levels",
+	"emitted": 21,
+	"node": "v26.15.1"
+}

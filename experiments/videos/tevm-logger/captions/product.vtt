@@ -1,0 +1,77 @@
+WEBVTT
+
+1
+00:00:00.000 --> 00:00:05.333
+Several parts of a program write to one log. Which lines belong to one request?
+
+2
+00:00:05.333 --> 00:00:09.458
+@tevm/logger can tag them for you. Here is the whole loop.
+
+3
+00:00:09.458 --> 00:00:12.458
+Install the package from npm.
+
+4
+00:00:12.458 --> 00:00:16.792
+npm's latest tag gave us 1.0.0-next.148. We ran it on Node 26.
+
+5
+00:00:16.792 --> 00:00:20.417
+Create one logger with a name and a minimum level.
+
+6
+00:00:20.417 --> 00:00:25.417
+Make a child for the request. Its requestId goes on every line it writes.
+
+7
+00:00:25.417 --> 00:00:29.292
+Then log: three calls on the child, one on the parent.
+
+8
+00:00:29.292 --> 00:00:32.292
+Run it. Four calls write three records.
+
+9
+00:00:32.292 --> 00:00:36.042
+The debug call disappears because the level is info.
+
+10
+00:00:36.042 --> 00:00:39.042
+The parent's record has no requestId.
+
+11
+00:00:39.042 --> 00:00:43.667
+Each record is one line of JSON. Levels are numbers: 30 means info.
+
+12
+00:00:43.667 --> 00:00:48.250
+Your bindings, your fields and the finished message are all there.
+
+13
+00:00:48.250 --> 00:00:52.375
+Do not judge by eye. Pipe the output into a small checker.
+
+14
+00:00:52.375 --> 00:00:57.250
+It confirms the count, the levels, the request tags and the error type.
+
+15
+00:00:57.250 --> 00:01:01.292
+One mistake to avoid. The object goes before the message.
+
+16
+00:01:01.292 --> 00:01:04.417
+Swap them and the field is silently lost.
+
+17
+00:01:04.417 --> 00:01:08.167
+To debug one request, raise the level on that child.
+
+18
+00:01:08.167 --> 00:01:11.458
+The child speaks up. The parent stays quiet.
+
+19
+00:01:11.458 --> 00:01:16.292
+One logger per component, one child per request, and the object first.
