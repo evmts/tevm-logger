@@ -47,6 +47,10 @@ RECONCILED: every logged amount equals its ledger amount
 
 [`expected/settle.ndjson`](withdrawal-reconciliation/expected/settle.ndjson) holds the log records without the values that change between runs: `time`, `pid`, `hostname` and the error stack.
 
+The reconciler counts every record with a `status` field as an outcome. Omit that field on progress and summary records. Each withdrawal needs exactly one outcome, with a `status` of `settled`, `reverted` or `failed`.
+
+For a revert, log a nonempty `reason`. For a failure, pass the caught error to `log.error({ status: 'failed', err }, 'withdrawal failed')`. Pino serializes the error under `err` so the report can show `err.type` and `err.message`. Missing or blank details cause `LEDGER MISMATCH` (exit 1), even with `--recover`.
+
 ### See it fail
 
 `--raw-bigints` makes the worker use the plain `createLogger` logger:

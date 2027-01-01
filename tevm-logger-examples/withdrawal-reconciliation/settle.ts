@@ -27,8 +27,9 @@ for (const { id, asset, amount } of ledger) {
 		const fields = { status, blockNumber: BigInt(receipt.blockNumber), gasUsed: BigInt(receipt.gasUsed) }
 		if (status === 'settled') log.info(fields, 'withdrawal settled')
 		else log.warn({ ...fields, reason }, 'withdrawal reverted')
-	} catch (error) {
-		log.error({ status: 'failed', err: error }, 'withdrawal failed')
+	} catch (err) {
+		// Pino serializes Error objects under `err`, including the type and message used in the report.
+		log.error({ status: 'failed', err }, 'withdrawal failed')
 	}
 }
 

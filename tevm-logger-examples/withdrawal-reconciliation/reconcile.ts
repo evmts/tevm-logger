@@ -90,6 +90,8 @@ The digits in the file are still correct unless another program has rewritten it
 `
 }
 
+const hasText = (value: unknown) => typeof value === 'string' && value.trim().length > 0
+
 const compareWithLedger = (outcomes: LogRecord[]) => {
 	const unknown = outcomes.filter(({ withdrawalId }) => !ledger.some(({ id }) => id === withdrawalId))
 	return [
@@ -101,6 +103,10 @@ const compareWithLedger = (outcomes: LogRecord[]) => {
 			if (record.asset !== asset) return [`${id}: log says ${record.asset}, ledger says ${asset}`]
 			if (!record.status || !['settled', 'reverted', 'failed'].includes(record.status)) {
 				return [`${id}: invalid status ${record.status}`]
+			}
+			if (record.status === 'reverted' && !hasText(record.reason)) return [`${id}: invalid reason`]
+			if (record.status === 'failed' && (!hasText(record.err?.type) || !hasText(record.err?.message))) {
+				return [`${id}: invalid err.type or err.message`]
 			}
 			const type = typeof record.amount
 			if (type !== 'string' && type !== 'number' && type !== 'bigint') return [`${id}: invalid amount`]
@@ -141,7 +147,7 @@ const main = () => {
 	}
 	if (drift.length > 0) process.stderr.write(`Recovered from the text of ${path}: ${drift.length} integers\n`)
 
-	const outcomes = records.filter(({ status }) => status)
+	const outcomes = records.filter((record) => Object.hasOwn(record, 'status'))
 	const mismatches = compareWithLedger(outcomes)
 	if (mismatches.length > 0) {
 		process.stderr.write(`LEDGER MISMATCH\n${mismatches.map((line) => `  ${line}\n`).join('')}`)

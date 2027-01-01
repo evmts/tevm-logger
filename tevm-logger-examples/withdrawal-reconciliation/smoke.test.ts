@@ -177,6 +177,28 @@ test('statusless progress records do not count as repeated outcomes', () => {
 	assert.deepEqual(reconcile([progress, ...lines, progress].join('\n')), success)
 })
 
+test('an explicit null status cannot hide a duplicate outcome as progress', () => {
+	const extra = JSON.stringify({ withdrawalId: 'wd-7001', status: null })
+	assert.deepEqual(reconcile([...lines, extra].join('\n')), mismatch('wd-7001: expected 1 outcome in the log, found 2'))
+})
+
+test('the report requires a revert reason and the serialized err fields from the worker', () => {
+	const expected = mismatch('wd-7006: invalid reason', 'wd-7007: invalid err.type or err.message')
+	for (const [reason, failure, ...flags] of [
+		[undefined, { error: { type: 'Error', message: 'timeout' } }],
+		['  ', { err: { type: 'Error', message: '' } }, '--recover'],
+		[42, { err: { message: 'timeout' } }],
+	] as const) {
+		const malformed = lines.map((line) => {
+			const record = JSON.parse(line)
+			if (record.status === 'reverted') record.reason = reason
+			if (record.status === 'failed') return JSON.stringify({ ...record, err: undefined, ...failure })
+			return JSON.stringify(record)
+		})
+		assert.deepEqual(reconcile(malformed.join('\n'), ...flags), expected)
+	}
+})
+
 test('an empty file is rejected as unreadable', () => {
 	assert.deepEqual(reconcile(''), {
 		status: 2,
