@@ -1,5 +1,13 @@
 # @tevm/logger
 
+## 1.0.1
+
+### Patch Changes
+
+- 8639f40: Browser logs now include the component name on root and child records. Browser loggers reject missing or empty levels just as Node.js does. Pass `level: 'info'` explicitly if you relied on the previous browser default.
+- 081f8ad: Document synchronous crash reporting, graceful transport shutdown and request logging with Tevm 2.x.
+- 1514336: Document how to redact fields with a child logger in the README.
+
 ## 1.0.0
 
 ### Patch Changes
