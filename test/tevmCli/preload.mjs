@@ -48,9 +48,12 @@ registerHooks({
 
 const connect = Socket.prototype.connect
 Socket.prototype.connect = function (...args) {
-	const options = Array.isArray(args[0]) ? args[0][0] : args[0]
-	const host = typeof options === 'object' ? (options.host ?? 'localhost') : 'localhost'
-	if (!options?.path && !['localhost', '127.0.0.1', '::1'].includes(host)) {
+	// connect(options), connect(port, host) and connect(path), with net.connect's arguments in one array.
+	const [target, second] = Array.isArray(args[0]) ? args[0] : args
+	const options =
+		typeof target === 'object' ? target : Number.isNaN(Number(target)) ? { path: target } : { host: second }
+	const host = typeof options.host === 'string' ? options.host : 'localhost'
+	if (!options.path && !['localhost', '127.0.0.1', '::1'].includes(host)) {
 		report({ event: 'blocked', host })
 		throw new Error(`Offline integration test blocked a connection to ${host}`)
 	}

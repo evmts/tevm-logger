@@ -88,9 +88,8 @@ import { createLogger, type Logger } from '@tevm/logger'
 
 const isBrowser = typeof window !== 'undefined'
 
-// pino's browser build ignores the `name` option, so bind the name on a child there.
 export const logger: Logger = isBrowser
-	? createLogger({ name: 'tevm-web', level: 'warn' }).child({ name: 'tevm-web' })
+	? createLogger({ name: 'tevm-web', level: 'warn' })
 	: createLogger({ name: 'tevm-server', level: 'info' })
 ```
 
