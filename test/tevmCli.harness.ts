@@ -87,7 +87,7 @@ export const serve = async (options: {
 	try {
 		const deadline = Date.now() + 30_000
 		// The success envelope is printed only after the port is bound. On failure the CLI must exit by itself.
-		while (running && !/"ok":\s*true/.test(stdout)) {
+		while (running && !isServeReady(stdout)) {
 			if (Date.now() > deadline) throw new Error(`tevm serve did not start. stderr: ${stderr}`)
 			await new Promise((resolve) => setTimeout(resolve, 25))
 		}
@@ -136,7 +136,9 @@ export const parseOutput = (stdout: string, stderr = '') => {
 	for (const line of stdout.split('\n')) {
 		if (line.startsWith('{"')) {
 			const value = JSON.parse(line)
-			if (typeof value.ok !== 'boolean') {
+			// A structured log may carry its own boolean ok field.
+			const log = 'level' in value && 'time' in value && 'pid' in value
+			if (log || typeof value.ok !== 'boolean') {
 				records.push(value)
 				continue
 			}
@@ -147,6 +149,18 @@ export const parseOutput = (stdout: string, stderr = '') => {
 		if (line) records.push(JSON.parse(line))
 	}
 	return { records, envelope: JSON.parse(rest.join('\n')) as Record<string, unknown> }
+}
+
+/** Wait for the complete startup response, including when stdout arrives in chunks. */
+export const isServeReady = (stdout: string) => {
+	if (!stdout.includes('"ok"')) return false
+	try {
+		const { envelope } = parseOutput(stdout)
+		return envelope?.['ok'] === true && envelope['command'] === 'serve'
+	} catch (error) {
+		if (error instanceof SyntaxError) return false
+		throw error
+	}
 }
 
 /** Check the wire contract a CLI consumer relies on. Returns every violation instead of stopping at the first. */

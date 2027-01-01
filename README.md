@@ -87,8 +87,9 @@ The end-to-end suite uses the built ESM and CommonJS entry points. Benchmarks re
 construction, filtering, and child bindings without enforcing machine-dependent thresholds.
 
 `pnpm test:tevm-cli` runs the real `tevm serve` binary against both its locked logger and this checkout, offline. It
-needs both packages built and a [tevm-cli](https://github.com/evmts/tevm-cli) checkout. Without `TEVM_CLI_DIR` the CLI
-cases are reported as skipped:
+needs both packages built and a [tevm-cli](https://github.com/evmts/tevm-cli) checkout. Without `TEVM_CLI_DIR`, the
+binary tests are skipped. The parser tests still check that a structured log with its own `ok` field cannot
+trigger an RPC request before the complete `serve` response arrives.
 
 ```sh
 pnpm build

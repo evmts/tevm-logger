@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest'
 import {
 	canonicalDigest,
 	findViolations,
+	isServeReady,
 	type LogRecord,
 	parseOutput,
 	type RpcRequest,
@@ -134,6 +135,23 @@ describe('wrong data', () => {
 	it('accepts the JSON response on stdout with structured logs on stderr', () => {
 		const envelope = { ok: true, command: 'serve' }
 		expect(parseOutput(JSON.stringify(envelope), JSON.stringify(good))).toEqual({ records: [good], envelope })
+	})
+
+	it.each([true, false])('keeps an application ok field (%s) in its log record', (ok) => {
+		const record = { ...good, ok }
+		const envelope = { ok: true, command: 'serve' }
+		const output = [record, envelope].map((value) => JSON.stringify(value)).join('\n')
+		expect(parseOutput(output)).toEqual({ records: [record], envelope })
+	})
+
+	it('waits for a complete serve response before sending requests', () => {
+		const log = JSON.stringify({ ...good, ok: true, command: 'serve' })
+		const response = JSON.stringify({ ok: true, command: 'serve' }, null, 2)
+		expect(isServeReady(log)).toBe(false)
+		expect(isServeReady('{"ok":true,"command":"other"}')).toBe(false)
+		expect(isServeReady('{"ok":false,"command":"serve"}')).toBe(false)
+		expect(isServeReady(`${log}\n${response.slice(0, -1)}`)).toBe(false)
+		expect(isServeReady(`${log}\n${response}\n`)).toBe(true)
 	})
 
 	it('rejects a truncated record and a truncated envelope', () => {
